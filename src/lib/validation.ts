@@ -7,7 +7,6 @@ export const entrySchema = z.object({
   password: z.string().min(1).max(1024),
   category: z.enum(categories),
   notes: z.string().max(5000).default(''),
-  favorite: z.boolean().default(false),
 });
 export function strength(password: string) {
   let score = 0;

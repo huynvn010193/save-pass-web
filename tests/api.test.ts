@@ -31,7 +31,7 @@ test('API: authorization, CRUD, encrypted storage, origin checks and rate limiti
     assert.ok(login.headers.get('set-cookie')!.includes('HttpOnly'));
     assert.equal((await request('/health', 'GET', undefined, cookie)).status, 200);
     assert.equal((await request('/auth/password', 'PUT', {}, '')).status, 401);
-    const entry = { title: 'Integration test', username: '', website: 'https://example.com', password: 'VeryStrongSecret123!', notes: 'secret note', category: 'Cá nhân', favorite: false };
+    const entry = { title: 'Integration test', username: '', website: 'https://example.com', password: 'VeryStrongSecret123!', notes: 'secret note', category: 'Cá nhân' };
     assert.equal((await request('/passwords', 'POST', entry, cookie, 'https://evil.example')).status, 403);
     const created = await request('/passwords', 'POST', entry, cookie); assert.equal(created.status, 201); const { id } = await created.json();
     const listing = await request('/passwords', 'GET', undefined, cookie); const raw = await listing.text(); assert.ok(!raw.includes(entry.password)); assert.ok(!raw.includes(entry.notes)); assert.ok(!raw.includes('secret"'));
@@ -64,8 +64,8 @@ test('API: authorization, CRUD, encrypted storage, origin checks and rate limiti
     assert.equal((await request('/auth/password', 'PUT', { ...changeInput, currentPassword: changeInput.newPassword }, cookie)).status, 400);
 
     assert.equal((await request(`/passwords/${id}`, 'PUT', { ...entry, password: 'Changed123!long', title: 'Updated' }, cookie)).status, 200);
-    assert.equal((await request(`/passwords/${id}`, 'PATCH', { favorite: true }, cookie)).status, 200);
-    const updated = await (await request('/passwords', 'GET', undefined, cookie)).json(); assert.equal(updated.entries[0].favorite, true); assert.equal(updated.entries[0].title, 'Updated');
+    assert.equal((await request(`/passwords/${id}`, 'PATCH', {}, cookie)).status, 405);
+    const updated = await (await request('/passwords', 'GET', undefined, cookie)).json(); assert.equal(updated.entries[0].title, 'Updated');
     assert.equal((await request('/passwords/not-an-id', 'DELETE', undefined, cookie)).status, 400);
     assert.equal((await request(`/passwords/${id}`, 'DELETE', undefined, cookie)).status, 200);
     assert.equal((await request(`/passwords/${id}/reveal`, 'POST', undefined, cookie)).status, 404);

@@ -16,9 +16,6 @@ export async function PUT(request: Request, context: Context) {
     return json({ ok: true });
   } catch (e) { return failure(e); }
 }
-export async function PATCH(request: Request, context: Context) {
-  try { await authorize(request); const id = await entryId(context); const input = await body(request); if (typeof input.favorite !== 'boolean') throw new ApiError(400, 'Giá trị không hợp lệ.'); const result = await (await passwords()).updateOne({ _id: id }, { $set: { favorite: input.favorite } }); if (!result.matchedCount) throw new ApiError(404, 'Không tìm thấy tài khoản.'); return json({ ok: true }); } catch (e) { return failure(e); }
-}
 export async function DELETE(request: Request, context: Context) {
   try { await authorize(request); const result = await (await passwords()).deleteOne({ _id: await entryId(context) }); if (!result.deletedCount) throw new ApiError(404, 'Không tìm thấy tài khoản.'); return json({ ok: true }); } catch (e) { return failure(e); }
 }

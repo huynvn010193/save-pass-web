@@ -43,7 +43,7 @@ Giữ **ENCRYPTION_KEY** cố định và sao lưu riêng an toàn: mất khóa 
 ## Tính năng
 
 - Thêm, xem, sửa, xóa tài khoản; xác nhận trước khi xóa.
-- Tìm kiếm, phân loại, sắp xếp, đánh dấu yêu thích.
+- Tìm kiếm, phân loại và sắp xếp tài khoản.
 - Hiện mật khẩu theo yêu cầu, tự ẩn sau 15 giây, sao chép tài khoản/mật khẩu.
 - Tạo mật khẩu ngẫu nhiên 20 ký tự bằng Web Crypto.
 - Mã hóa mật khẩu và ghi chú bằng AES-256-GCM với IV mới cho mỗi lần lưu. Tên tài khoản, username, URL và phân loại là metadata không mã hóa.
@@ -59,7 +59,7 @@ Giữ **ENCRYPTION_KEY** cố định và sao lưu riêng an toàn: mất khóa 
 src/app/                    Trang và layout Next.js
 src/app/api/auth/           Đăng nhập, phiên, đăng xuất
 src/app/api/passwords/      Liệt kê và tạo tài khoản
-src/app/api/passwords/[id]/ Sửa, yêu thích và xóa
+src/app/api/passwords/[id]/ Sửa và xóa
 src/app/api/passwords/[id]/reveal/ Giải mã theo yêu cầu
 src/app/api/health/         Kiểm tra MongoDB sau xác thực
 src/components/vault.tsx    Giao diện quản lý
