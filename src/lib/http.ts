@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { timingSafeEqual } from 'node:crypto';
 import { sign } from './crypto';
+import { getVaultCredential } from './vault-auth';
 
 export class ApiError extends Error { constructor(public status: number, message: string) { super(message); } }
 export function json(data: unknown, status = 200) { return NextResponse.json(data, { status, headers: { 'Cache-Control': 'no-store' } }); }
@@ -17,8 +18,10 @@ export async function authenticated() {
   const token = (await cookies()).get('savepass_session')?.value;
   if (!token) return false;
   const [expires, nonce, signature] = token.split('.');
-  if (!expires || !nonce || !signature || Number(expires) <= Date.now()) return false;
-  const expected = Buffer.from(sign(`${expires}.${nonce}`));
+  if (!expires || !nonce || !signature || !Number.isFinite(Number(expires)) || Number(expires) <= Date.now()) return false;
+  const credential = await getVaultCredential();
+  if (!credential) return false;
+  const expected = Buffer.from(sign(`${expires}.${nonce}.${credential.passwordHash}`));
   const actual = Buffer.from(signature);
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }

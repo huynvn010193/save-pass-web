@@ -5,3 +5,26 @@
 .sidebar{overflow-y:auto;overflow-x:hidden}.main-shell,.content,.vault-panel{min-width:0}.table-scroll{max-width:100%}.stat-card strong small{white-space:normal}
 @media(max-width:760px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.stat-card>div{min-width:0}.toolbar{flex-wrap:wrap}.search{width:auto;flex:1;min-width:120px}.bottom-note>div,.bottom-note>div>div{min-width:0}.content{overflow-x:clip}}
 .table-scroll{position:relative}
+
+.generator-modes{display:inline-flex;gap:4px;padding:4px;background:#f0f4f2;border:1px solid #e2eae5;border-radius:10px;margin:24px auto 0}
+.generator-modes button{padding:10px 20px;border-radius:7px;background:none;color:#73867b;font-size:14px;font-weight:550}
+.generator-modes button[aria-pressed="true"]{background:#fff;color:#267561;box-shadow:0 1px 5px #1b493615}
+.generator-form{max-width:520px;margin:0 auto}
+.generator-form>label{text-align:left;margin-top:24px;font-size:14px}
+.generator-form .generated{max-width:none}
+.manual-generated{padding:6px 10px;margin-top:8px;margin-bottom:16px}
+.manual-generated input{min-width:0;border:0;background:none;box-shadow:none;font-family:monospace;font-size:18px;color:#365f48}
+.manual-generated:focus-within{border-color:#6aa997;box-shadow:0 0 0 3px #e7f3ee}
+.password-requirements{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;padding:0;margin:18px 0;list-style:none;text-align:left}
+.password-requirements li{display:flex;align-items:center;gap:8px;font-size:14px;line-height:1.5;color:#7a858b}
+.password-requirements li>svg{color:#a7b0ab}
+.password-requirements li.met,.password-requirements li.met>svg{color:#267561}
+.generator-form .generator-status{font-size:14px;line-height:1.6;color:#7a858b;margin:16px 0 24px}
+.generator-form .generator-status.valid{color:#267561}
+.generator-actions button:disabled{cursor:not-allowed}
+@media(max-width:760px){.password-requirements{grid-template-columns:1fr}.generator-form .generated code{min-width:0;overflow-wrap:anywhere}.manual-generated input{font-size:16px}.generator-modes{width:100%}.generator-modes button{flex:1}}
+.change-password-intro{font-size:14px;line-height:1.7;color:var(--muted)}
+.change-password-modal .password-requirements{grid-template-columns:1fr;margin:14px 0;gap:8px}
+.change-password-modal .password-requirements li{font-size:13px}
+.password-visibility{font-size:13px;margin-top:15px;min-height:32px}
+.sidebar-bottom>.nav-item{margin-bottom:16px}

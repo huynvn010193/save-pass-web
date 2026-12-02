@@ -14,7 +14,7 @@ npm run db:check
 npm run dev
 ```
 
-Mở http://127.0.0.1:3000. Mật khẩu mở két ngẫu nhiên được tạo ở dòng chú thích đầu tiên trong `.env.local`. File này được bỏ qua bởi Git và chỉ có quyền đọc/ghi cho chủ sở hữu khi tạo bằng script.
+Mở http://localhost:3012. Mật khẩu mở két ngẫu nhiên được tạo ở dòng chú thích đầu tiên trong `.env.local`. File này được bỏ qua bởi Git và chỉ có quyền đọc/ghi cho chủ sở hữu khi tạo bằng script.
 
 ## Kết nối MongoDB của bạn
 
@@ -32,11 +32,11 @@ Khởi động lại server sau khi đổi biến môi trường. Chạy `npm ru
 
 ## Đổi mật khẩu mở két
 
-```bash
-npm exec tsx scripts/hash-password.ts
-```
+Trong sidebar, chọn **Đổi mật khẩu mở két**, nhập mật khẩu hiện tại, mật khẩu mới và xác nhận. Mật khẩu mới cần từ 12–1024 ký tự, có chữ hoa, chữ thường, số, ký tự đặc biệt và không có khoảng trắng. Sau khi đổi, mọi phiên cũ hết hiệu lực; đăng nhập lại bằng mật khẩu mới.
 
-Sao chép dòng `VAULT_PASSWORD_HASH=...` mà lệnh trả về vào `.env.local`, xóa chú thích chứa mật khẩu ban đầu và đổi `SESSION_SECRET` bằng `openssl rand -hex 32` để vô hiệu hóa các phiên cũ. Khởi động lại Next.js. Script này hiển thị ký tự nhập trong terminal nên chỉ chạy tại máy cá nhân.
+Hash scrypt được lưu trong collection `save-pass-vault-settings`, document `primary`. `VAULT_PASSWORD_HASH` chỉ khởi tạo document khi chưa có cấu hình trong database. Sau đó, hash trong MongoDB được ưu tiên; không cần sửa biến Vercel hoặc deploy lại sau mỗi lần đổi mật khẩu. Các môi trường dùng cùng database và collection cấu hình này sẽ dùng chung mật khẩu mở két.
+
+Việc đổi mật khẩu không thay đổi khóa mã hóa dữ liệu. Nếu quên mật khẩu, quản trị viên có thể tạo hash mới bằng `npm exec tsx scripts/hash-password.ts` rồi cập nhật trường `passwordHash` của document `primary` trong collection cấu hình qua kênh quản trị MongoDB. Chỉ sửa `VAULT_PASSWORD_HASH` trong env sẽ không ghi đè mật khẩu đã lưu trong MongoDB.
 
 Giữ **ENCRYPTION_KEY** cố định và sao lưu riêng an toàn: mất khóa sẽ không giải mã được mật khẩu và ghi chú cũ. Không dùng lại khóa giữa các môi trường. `SESSION_SECRET` là khóa khác, độc lập với khóa mã hóa.
 
@@ -51,7 +51,7 @@ Giữ **ENCRYPTION_KEY** cố định và sao lưu riêng an toàn: mất khóa 
 - API yêu cầu xác thực, kiểm tra origin khi thay đổi dữ liệu và giới hạn 10 lần mở khóa / mỗi khung 15 phút cho toàn bộ két bằng MongoDB.
 - Danh sách không chứa mật khẩu đã giải mã; API trả Cache-Control: no-store.
 
-Đây là két **một người dùng**, mã hóa phía server, không phải mô hình zero-knowledge. Server có khóa giải mã. Chỉ triển khai trên HTTPS, giữ URI/khóa ở secret store của môi trường triển khai. Nút khóa két xóa cookie tại trình duyệt hiện tại; đổi SESSION_SECRET nếu cần thu hồi mọi cookie đã phát hành. Nội dung đã sao chép vào clipboard do hệ điều hành quản lý, không tự xóa.
+Đây là két **một người dùng**, mã hóa phía server, không phải mô hình zero-knowledge. Server có khóa giải mã. Chỉ triển khai trên HTTPS, giữ URI/khóa ở secret store của môi trường triển khai. Nút khóa két xóa cookie tại trình duyệt hiện tại; đổi mật khẩu mở két hoặc SESSION_SECRET để thu hồi mọi cookie đã phát hành. Nội dung đã sao chép vào clipboard do hệ điều hành quản lý, không tự xóa.
 
 ## Cấu trúc
 
@@ -75,7 +75,7 @@ npm test
 npm run build
 ```
 
-Integration test dùng MongoDB tạm riêng (`mongodb-memory-server`, có tải MongoDB binary lần đầu), chạy Next.js test tại cổng 3219 và không ghi vào database của bạn. Kiểm tra mã hóa, API CRUD, bảo vệ origin, phiên và giới hạn đăng nhập.
+Integration test dùng MongoDB tạm riêng (`mongodb-memory-server`, có tải MongoDB binary lần đầu), chạy Next.js test bằng Webpack trong thư mục tạm tại cổng 3219 và không ghi vào database của bạn. Kiểm tra mã hóa, API CRUD, bảo vệ origin, phiên và giới hạn đăng nhập.
 
 Build production: `npm run build && npm start`. Cookie Secure cần HTTPS khi chạy production trong trình duyệt.
 
