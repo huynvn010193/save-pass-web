@@ -27,9 +27,15 @@ export async function getVaultCredential(): Promise<VaultCredential | null> {
 }
 
 export async function consumeAuthAttempt() {
-  const attempts = (await database()).collection<{ _id: number; count: number }>('save-pass-auth-attempts');
+  const attempts = (await database()).collection<{ _id: number; count: number }>(
+    'save-pass-auth-attempts',
+  );
   const bucket = Math.floor(Date.now() / (15 * 60 * 1000));
-  const counter = await attempts.findOneAndUpdate({ _id: bucket }, { $inc: { count: 1 } }, { upsert: true, returnDocument: 'after' });
+  const counter = await attempts.findOneAndUpdate(
+    { _id: bucket },
+    { $inc: { count: 1 } },
+    { upsert: true, returnDocument: 'after' },
+  );
   await attempts.deleteMany({ _id: { $lt: bucket } });
   return (counter?.count ?? 99) <= 10;
 }

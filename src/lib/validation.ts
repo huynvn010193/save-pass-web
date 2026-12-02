@@ -3,7 +3,18 @@ export const categories = ['Công việc', 'Cá nhân', 'Mạng xã hội', 'Tà
 export const entrySchema = z.object({
   title: z.string().trim().min(1).max(100),
   username: z.string().trim().max(254).default(''),
-  website: z.string().trim().max(2048).refine(v => { if (!v) return true; try { return ['https:', 'http:'].includes(new URL(v).protocol); } catch { return false; } }, 'URL phải bắt đầu bằng https:// hoặc http://'),
+  website: z
+    .string()
+    .trim()
+    .max(2048)
+    .refine((v) => {
+      if (!v) return true;
+      try {
+        return ['https:', 'http:'].includes(new URL(v).protocol);
+      } catch {
+        return false;
+      }
+    }, 'URL phải bắt đầu bằng https:// hoặc http://'),
   password: z.string().min(1).max(1024),
   category: z.enum(categories),
   notes: z.string().max(5000).default(''),

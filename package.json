@@ -1,1 +1,33 @@
-{"name":"save-pass-web","version":"1.0.0","private":true,"scripts":{"dev":"next dev --hostname localhost --port 3012","build":"next build","start":"next start --hostname localhost --port 3012","typecheck":"tsc --noEmit","test":"tsx --test tests/*.test.ts","db:check":"node --env-file=.env.local scripts/check-db.mjs"},"dependencies":{"next":"latest","react":"latest","react-dom":"latest","mongodb":"latest","lucide-react":"latest","zod":"latest","server-only":"latest"},"devDependencies":{"typescript":"latest","@types/node":"latest","@types/react":"latest","@types/react-dom":"latest","tsx":"latest","mongodb-memory-server":"latest"}}
+{
+  "name": "save-pass-web",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --hostname localhost --port 3012",
+    "build": "next build",
+    "start": "next start --hostname localhost --port 3012",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts",
+    "db:check": "node --env-file=.env.local scripts/check-db.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "lucide-react": "latest",
+    "mongodb": "latest",
+    "next": "latest",
+    "react": "latest",
+    "react-dom": "latest",
+    "server-only": "latest",
+    "zod": "latest"
+  },
+  "devDependencies": {
+    "@types/node": "latest",
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
+    "mongodb-memory-server": "latest",
+    "prettier": "^3.10.1",
+    "tsx": "latest",
+    "typescript": "latest"
+  }
+}

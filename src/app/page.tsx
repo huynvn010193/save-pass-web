@@ -1,2 +1,4 @@
 import Vault from '@/components/vault';
-export default function Page() { return <Vault />; }
+export default function Page() {
+  return <Vault />;
+}
