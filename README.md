@@ -1,0 +1,82 @@
+# SavePass
+
+Ứng dụng quản lý mật khẩu cá nhân bằng **Next.js App Router + TypeScript**, API backend chạy chung source bằng Route Handlers, MongoDB Node.js Driver. Giao diện tiếng Việt, responsive, không có dữ liệu giả.
+
+## Chạy ứng dụng
+
+Yêu cầu Node.js 22+ và MongoDB local hoặc Atlas.
+
+```bash
+npm install
+# Chỉ thực hiện nếu chưa có .env.local:
+node scripts/init-env.mjs
+npm run db:check
+npm run dev
+```
+
+Mở http://127.0.0.1:3000. Mật khẩu mở két ngẫu nhiên được tạo ở dòng chú thích đầu tiên trong `.env.local`. File này được bỏ qua bởi Git và chỉ có quyền đọc/ghi cho chủ sở hữu khi tạo bằng script.
+
+## Kết nối MongoDB của bạn
+
+Sửa `.env.local`:
+
+```dotenv
+MONGODB_URI=mongodb://127.0.0.1:27017
+MONGODB_DB=save-pass
+MONGODB_COLLECTION=save-pass-table
+```
+
+Tên database và collection khớp ảnh bạn cung cấp. Với Atlas, thay `MONGODB_URI` bằng connection string của cluster, cấu hình database user có quyền đọc/ghi database này và IP allowlist của máy chạy Next.js. Không đặt URI hoặc khóa trong biến có tiền tố `NEXT_PUBLIC_`. Collection được ghi khi lưu tài khoản đầu tiên; không cần seed hoặc xóa dữ liệu có sẵn. Các document phải theo schema của app này.
+
+Khởi động lại server sau khi đổi biến môi trường. Chạy `npm run db:check` để kiểm tra kết nối thật. Nếu MongoDB chưa chạy, giao diện vẫn mở nhưng đăng nhập/lưu dữ liệu yêu cầu database hoạt động.
+
+## Đổi mật khẩu mở két
+
+```bash
+npm exec tsx scripts/hash-password.ts
+```
+
+Sao chép dòng `VAULT_PASSWORD_HASH=...` mà lệnh trả về vào `.env.local`, xóa chú thích chứa mật khẩu ban đầu và đổi `SESSION_SECRET` bằng `openssl rand -hex 32` để vô hiệu hóa các phiên cũ. Khởi động lại Next.js. Script này hiển thị ký tự nhập trong terminal nên chỉ chạy tại máy cá nhân.
+
+Giữ **ENCRYPTION_KEY** cố định và sao lưu riêng an toàn: mất khóa sẽ không giải mã được mật khẩu và ghi chú cũ. Không dùng lại khóa giữa các môi trường. `SESSION_SECRET` là khóa khác, độc lập với khóa mã hóa.
+
+## Tính năng
+
+- Thêm, xem, sửa, xóa tài khoản; xác nhận trước khi xóa.
+- Tìm kiếm, phân loại, sắp xếp, đánh dấu yêu thích.
+- Hiện mật khẩu theo yêu cầu, tự ẩn sau 15 giây, sao chép tài khoản/mật khẩu.
+- Tạo mật khẩu ngẫu nhiên 20 ký tự bằng Web Crypto.
+- Mã hóa mật khẩu và ghi chú bằng AES-256-GCM với IV mới cho mỗi lần lưu. Tên tài khoản, username, URL và phân loại là metadata không mã hóa.
+- Mật khẩu mở két được băm scrypt; phiên cookie HttpOnly, SameSite=Strict, thời hạn tuyệt đối 1 giờ; Secure ở production.
+- API yêu cầu xác thực, kiểm tra origin khi thay đổi dữ liệu và giới hạn 10 lần mở khóa / mỗi khung 15 phút cho toàn bộ két bằng MongoDB.
+- Danh sách không chứa mật khẩu đã giải mã; API trả Cache-Control: no-store.
+
+Đây là két **một người dùng**, mã hóa phía server, không phải mô hình zero-knowledge. Server có khóa giải mã. Chỉ triển khai trên HTTPS, giữ URI/khóa ở secret store của môi trường triển khai. Nút khóa két xóa cookie tại trình duyệt hiện tại; đổi SESSION_SECRET nếu cần thu hồi mọi cookie đã phát hành. Nội dung đã sao chép vào clipboard do hệ điều hành quản lý, không tự xóa.
+
+## Cấu trúc
+
+```text
+src/app/                    Trang và layout Next.js
+src/app/api/auth/           Đăng nhập, phiên, đăng xuất
+src/app/api/passwords/      Liệt kê và tạo tài khoản
+src/app/api/passwords/[id]/ Sửa, yêu thích và xóa
+src/app/api/passwords/[id]/reveal/ Giải mã theo yêu cầu
+src/app/api/health/         Kiểm tra MongoDB sau xác thực
+src/components/vault.tsx    Giao diện quản lý
+src/lib/                   MongoDB, mã hóa, auth và validation
+scripts/                   Tạo cấu hình, băm mật khẩu, kiểm tra DB
+```
+
+## Kiểm tra và build
+
+```bash
+npm run typecheck
+npm test
+npm run build
+```
+
+Integration test dùng MongoDB tạm riêng (`mongodb-memory-server`, có tải MongoDB binary lần đầu), chạy Next.js test tại cổng 3219 và không ghi vào database của bạn. Kiểm tra mã hóa, API CRUD, bảo vệ origin, phiên và giới hạn đăng nhập.
+
+Build production: `npm run build && npm start`. Cookie Secure cần HTTPS khi chạy production trong trình duyệt.
+
+Tài liệu chính thức: [Next.js Route Handlers](https://nextjs.org/docs/app/api-reference/file-conventions/route), [MongoDB connection pools](https://www.mongodb.com/docs/drivers/node/current/connect/connection-options/connection-pools/).
