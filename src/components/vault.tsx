@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
-  Archive,
   ArrowUpRight,
   Check,
   CheckCheck,
@@ -12,11 +11,13 @@ import {
   Eye,
   EyeOff,
   Folder,
-  Globe,
   KeyRound,
   LayoutGrid,
+  LoaderCircle,
   LockKeyhole,
+  LogOut,
   Menu,
+  Pencil,
   Plus,
   RefreshCw,
   Search,
@@ -24,14 +25,45 @@ import {
   Sparkles,
   Trash2,
   X,
-  Pencil,
-  LoaderCircle,
-  LogOut,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { categories, strength } from '@/lib/validation';
+import { categoryDotClasses, strengthLabels, strengthTextClasses } from '@/lib/ui';
+import { cn } from '@/lib/utils';
+import { Brand, EntryAvatar } from '@/components/brand';
+import PasswordInput from '@/components/password-input';
 import PasswordGenerator from '@/components/password-generator';
 import ChangeVaultPassword from '@/components/change-vault-password';
 import MobilePasswordList, { type MobileEntry as Entry } from '@/components/mobile-password-list';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { Textarea } from '@/components/ui/textarea';
 
 type Draft = {
   title: string;
@@ -49,7 +81,6 @@ const blank: Draft = {
   category: 'Cá nhân',
   notes: '',
 };
-const strengthLabels = ['Yếu', 'Trung bình', 'Khá tốt', 'Mạnh'];
 function generate() {
   const sets = ['ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghijkmnopqrstuvwxyz', '23456789', '!@#$%&*?'];
   const pick = (s: string) => {
@@ -70,6 +101,16 @@ function generate() {
   }
   return chars.join('');
 }
+
+const eyebrowClass = 'text-xs font-semibold tracking-[0.12em] text-brand-muted uppercase';
+const navLabelClass = 'px-3 text-xs font-semibold tracking-wider text-muted-foreground uppercase';
+const navItemClass = (active = false) =>
+  cn(
+    'my-0.5 flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm font-medium whitespace-nowrap text-sidebar-foreground transition-colors hover:bg-muted',
+    active &&
+      'bg-sidebar-accent font-semibold text-sidebar-accent-foreground hover:bg-sidebar-accent',
+  );
+
 export default function Vault() {
   const [auth, setAuth] = useState<boolean | null>(null);
   const [master, setMaster] = useState('');
@@ -78,7 +119,6 @@ export default function Vault() {
   const [busy, setBusy] = useState(false);
   const [connected, setConnected] = useState(false);
   const [error, setError] = useState('');
-  const [toast, setToast] = useState('');
   const [section, setSection] = useState('Tất cả mật khẩu');
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState('recent');
@@ -90,10 +130,9 @@ export default function Vault() {
   const [deleting, setDeleting] = useState<Entry | null>(null);
   const [mobileNav, setMobileNav] = useState(false);
   const [generated, setGenerated] = useState('');
-  const dialog = useRef<HTMLDialogElement>(null);
-  const deleteDialog = useRef<HTMLDialogElement>(null);
   const revealTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const notice = (message: string) => setToast(message);
+  const notice = (message: string) => toast.success(message);
+  const fail = (message: string) => toast.error(message);
   async function api(path: string, options?: RequestInit) {
     const response = await fetch(`/api${path}`, {
       ...options,
@@ -135,19 +174,6 @@ export default function Vault() {
   useEffect(() => {
     if (auth) void load();
   }, [auth]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (!toast) return;
-    const id = setTimeout(() => setToast(''), 3500);
-    return () => clearTimeout(id);
-  }, [toast]);
-  useEffect(() => {
-    if (modal) dialog.current?.showModal();
-    else dialog.current?.close();
-  }, [modal]);
-  useEffect(() => {
-    if (deleting) deleteDialog.current?.showModal();
-    else deleteDialog.current?.close();
-  }, [deleting]);
   useEffect(() => () => revealTimers.current.forEach(clearTimeout), []);
   async function unlock(e: FormEvent) {
     e.preventDefault();
@@ -173,8 +199,9 @@ export default function Vault() {
       setModal(false);
       setConnected(false);
       setGenerated('');
+      setMobileNav(false);
     } catch (e) {
-      notice((e as Error).message);
+      fail((e as Error).message);
     }
   }
   async function changeVaultPassword(input: {
@@ -192,6 +219,7 @@ export default function Vault() {
     setGenerated('');
     setMaster('');
     setShow(false);
+    setMobileNav(false);
     setError('Đã đổi mật khẩu thành công. Vui lòng mở két bằng mật khẩu mới.');
   }
   async function save(e: FormEvent) {
@@ -208,10 +236,14 @@ export default function Vault() {
       notice(editing ? 'Đã cập nhật tài khoản' : 'Đã lưu mật khẩu an toàn');
       await load();
     } catch (e) {
-      notice((e as Error).message);
+      fail((e as Error).message);
     } finally {
       setBusy(false);
     }
+  }
+  function closeEntry() {
+    setModal(false);
+    setDraft(blank);
   }
   function newEntry() {
     setEditing(null);
@@ -237,7 +269,7 @@ export default function Vault() {
       setShow(false);
       setModal(true);
     } catch (e) {
-      notice((e as Error).message);
+      fail((e as Error).message);
     }
   }
   async function copy(value: string) {
@@ -245,7 +277,7 @@ export default function Vault() {
       await navigator.clipboard.writeText(value);
       notice('Đã sao chép vào clipboard');
     } catch {
-      notice('Trình duyệt không cho phép sao chép. Hãy sao chép thủ công.');
+      fail('Trình duyệt không cho phép sao chép. Hãy sao chép thủ công.');
     }
   }
   async function copyPassword(entry: Entry) {
@@ -253,7 +285,7 @@ export default function Vault() {
       const data = await secret(entry);
       await copy(data.password);
     } catch (e) {
-      notice((e as Error).message);
+      fail((e as Error).message);
     }
   }
   async function reveal(entry: Entry) {
@@ -280,7 +312,7 @@ export default function Vault() {
         ),
       );
     } catch (e) {
-      notice((e as Error).message);
+      fail((e as Error).message);
     }
   }
   async function remove() {
@@ -293,7 +325,7 @@ export default function Vault() {
       await load();
       notice('Đã xóa tài khoản');
     } catch (e) {
-      notice((e as Error).message);
+      fail((e as Error).message);
     } finally {
       setBusy(false);
     }
@@ -311,204 +343,235 @@ export default function Vault() {
     setSection(name);
     setMobileNav(false);
   };
+  const openGenerator = () => {
+    choose('Tạo mật khẩu');
+    setGenerated(generate());
+  };
+
   if (auth === null)
     return (
-      <main className="opening">
-        <LoaderCircle className="spin" /> Đang mở SavePass…
+      <main className="flex h-screen items-center justify-center gap-3 text-brand-muted">
+        <LoaderCircle className="animate-spin" /> Đang mở SavePass…
       </main>
     );
+
   if (!auth)
     return (
-      <main className="unlock-page">
-        <div className="unlock-decoration">
-          <span className="eyebrow">KHÔNG GIAN RIÊNG CỦA BẠN</span>
-          <h1>
+      <main className="grid min-h-screen bg-white md:grid-cols-2">
+        <div className="relative hidden flex-col justify-center overflow-hidden bg-brand-mint px-[9%] py-[10vh] md:flex">
+          <span className={eyebrowClass}>Không gian riêng của bạn</span>
+          <h1 className="my-6 text-4xl leading-tight font-semibold tracking-tight text-brand-strong lg:text-5xl xl:text-6xl">
             Một chiếc két.
             <br />
             An tâm mỗi ngày.
           </h1>
-          <p>Tất cả tài khoản quan trọng, trong một nơi ngăn nắp và được bảo vệ.</p>
-          <div className="giant-lock">
-            <LockKeyhole size={100} strokeWidth={1} />
+          <p className="max-w-85 text-base leading-loose text-brand-muted">
+            Tất cả tài khoản quan trọng, trong một nơi ngăn nắp và được bảo vệ.
+          </p>
+          <div className="mt-14 grid size-45 -rotate-9 place-items-center self-center rounded-[40px] border border-[#d6e5d9] bg-brand-mint-strong text-[#88aa93]">
+            <LockKeyhole className="size-25" strokeWidth={1} />
           </div>
-          <span className="unlock-footer">
-            <ShieldCheck size={18} /> Mã hóa AES-256-GCM · Next.js + MongoDB
+          <span className="mt-15 flex items-center gap-2 text-sm text-brand-muted">
+            <ShieldCheck className="size-4.5" /> Mã hóa AES-256-GCM · Next.js + MongoDB
           </span>
         </div>
-        <section className="unlock-card">
-          <div className="brand">
-            <span className="brand-icon">
-              <KeyRound size={23} />
-            </span>
-            save<span className="brand-light">pass</span>
-            <span className="brand-period">.</span>
-          </div>
-          <div className="unlock-heading">
-            <span className="mini-icon">
-              <LockKeyhole size={26} />
-            </span>
-            <h2>Chào mừng trở lại</h2>
-            <p>Mở khóa két mật khẩu của bạn để bắt đầu.</p>
-          </div>
-          <form onSubmit={unlock}>
-            <label htmlFor="master">Mật khẩu mở két</label>
-            <div className="input-with-action">
-              <input
-                id="master"
-                type={show ? 'text' : 'password'}
-                value={master}
-                onChange={(e) => setMaster(e.target.value)}
-                autoComplete="current-password"
-                required
-                autoFocus
-                placeholder="Nhập mật khẩu mở két"
-              />
-              <button
-                type="button"
-                className="icon-button"
-                aria-label="Hiện hoặc ẩn mật khẩu"
-                onClick={() => setShow(!show)}
-              >
-                {show ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
-            </div>
+        <section className="w-full max-w-105 place-self-center p-7 md:max-w-112 md:p-10">
+          <Brand className="mb-14 md:mb-15" />
+          <span className="grid size-14 place-items-center rounded-2xl bg-accent text-[#65967c]">
+            <LockKeyhole className="size-6.5" />
+          </span>
+          <h2 className="mt-5 text-2xl font-bold tracking-tight">Chào mừng trở lại</h2>
+          <p className="mt-3 mb-7 text-sm leading-relaxed text-muted-foreground">
+            Mở khóa két mật khẩu của bạn để bắt đầu.
+          </p>
+          <form onSubmit={unlock} className="grid gap-2">
+            <Label htmlFor="master">Mật khẩu mở két</Label>
+            <PasswordInput
+              id="master"
+              visible={show}
+              onToggle={() => setShow(!show)}
+              value={master}
+              onChange={(e) => setMaster(e.target.value)}
+              autoComplete="current-password"
+              required
+              autoFocus
+              placeholder="Nhập mật khẩu mở két"
+            />
             {error && (
-              <p className="form-error" role="alert">
+              <p className="mt-2 text-sm leading-relaxed text-destructive" role="alert">
                 {error}
               </p>
             )}
-            <button className="primary full" disabled={busy}>
-              {busy ? <LoaderCircle size={18} className="spin" /> : <LockKeyhole size={18} />}{' '}
+            <Button type="submit" className="mt-3 h-11 w-full text-sm" disabled={busy}>
+              {busy ? <LoaderCircle className="animate-spin" /> : <LockKeyhole />}
               {busy ? 'Đang mở khóa…' : 'Mở khóa két'}
-            </button>
+            </Button>
           </form>
-          <p className="setup-hint">
+          <p className="mt-6 border-t pt-5 text-sm leading-relaxed text-muted-foreground">
             Lần đầu sử dụng? Mật khẩu ban đầu nằm trong phần chú thích của file{' '}
-            <code>.env.local</code> trong dự án.
+            <code className="text-brand-muted">.env.local</code> trong dự án.
           </p>
         </section>
       </main>
     );
-  return (
-    <div className="app-shell">
-      <aside className={`sidebar ${mobileNav ? 'is-open' : ''}`}>
-        <div className="brand">
-          <span className="brand-icon">
-            <KeyRound size={22} />
-          </span>
-          save<span className="brand-light">pass</span>
-          <span className="brand-period">.</span>
+
+  const sidebar = (
+    <div className="flex h-full flex-col overflow-x-hidden overflow-y-auto px-5 pt-8 md:px-3.5 xl:px-5">
+      <Brand className="px-2.5" />
+      <div className="mt-8 mb-7 flex items-center gap-3 rounded-[10px] border bg-[#f8faf9] p-3">
+        <span className="grid size-8.5 place-items-center rounded-[9px] bg-[#e6ede7] font-semibold text-[#566b55]">
+          P
+        </span>
+        <div>
+          <strong className="block text-sm font-semibold">Két cá nhân</strong>
+          <small className="mt-1 block text-xs whitespace-nowrap text-muted-foreground">
+            Không gian của bạn
+          </small>
         </div>
-        <div className="workspace">
-          <span className="workspace-avatar">P</span>
-          <div>
-            <strong>Két cá nhân</strong>
-            <small>Không gian của bạn</small>
-          </div>
-          <LockKeyhole size={15} />
-        </div>
-        <p className="nav-label">KHÔNG GIAN LƯU TRỮ</p>
-        <nav>
-          {[{ name: 'Tất cả mật khẩu', icon: LayoutGrid, count: entries.length }].map((item) => (
-            <button
-              className={`nav-item ${section === item.name ? 'active' : ''}`}
-              key={item.name}
-              onClick={() => choose(item.name)}
-            >
-              <item.icon size={19} />
-              {item.name}
-              <span>{item.count}</span>
-            </button>
-          ))}
+        <LockKeyhole className="ml-auto size-4 text-icon" />
+      </div>
+      <p className={cn(navLabelClass, 'mb-3')}>Không gian lưu trữ</p>
+      <nav>
+        <button
+          className={navItemClass(section === 'Tất cả mật khẩu')}
+          onClick={() => choose('Tất cả mật khẩu')}
+        >
+          <LayoutGrid className="size-5" />
+          Tất cả mật khẩu
+          <CountPill active={section === 'Tất cả mật khẩu'}>{entries.length}</CountPill>
+        </button>
+        <button className={navItemClass(section === 'Tạo mật khẩu')} onClick={openGenerator}>
+          <Sparkles className="size-5" />
+          Tạo mật khẩu
+        </button>
+      </nav>
+      <p className={cn(navLabelClass, 'mt-8 mb-3 flex items-center justify-between')}>
+        Danh mục <Folder className="size-3.5" />
+      </p>
+      <nav>
+        {categories.map((category, i) => (
           <button
-            className={`nav-item ${section === 'Tạo mật khẩu' ? 'active' : ''}`}
-            onClick={() => {
-              choose('Tạo mật khẩu');
-              setGenerated(generate());
-            }}
+            className={navItemClass(section === category)}
+            key={category}
+            onClick={() => choose(category)}
           >
-            <Sparkles size={19} />
-            Tạo mật khẩu
+            <span className={cn('mx-1.5 size-2 shrink-0 rounded-[3px]', categoryDotClasses[i])} />
+            {category}
+            <CountPill active={section === category}>
+              {entries.filter((e) => e.category === category).length}
+            </CountPill>
           </button>
-        </nav>
-        <p className="nav-label category-label">
-          DANH MỤC <Folder size={14} />
-        </p>
-        <nav>
-          {categories.map((category, i) => (
-            <button
-              className={`nav-item ${section === category ? 'active' : ''}`}
-              key={category}
-              onClick={() => choose(category)}
-            >
-              <span className={`category-dot dot-${i}`} />
-              {category}
-              <span>{entries.filter((e) => e.category === category).length}</span>
-            </button>
-          ))}
-        </nav>
-        <div className="sidebar-bottom">
-          <ChangeVaultPassword onChange={changeVaultPassword} />
-          <div className="safe-box">
-            <ShieldCheck size={23} />
-            <strong>Riêng tư từ bên trong</strong>
-            <p>Mật khẩu được mã hóa trước khi lưu vào MongoDB.</p>
-            <span>
-              AES-256-GCM <Check size={13} />
-            </span>
-          </div>
-          <button className="profile" onClick={() => void lock()}>
-            <span className="profile-avatar">B</span>
-            <span>
-              <strong>Bạn</strong>
-              <small>Khóa két & đăng xuất</small>
-            </span>
-            <LogOut size={17} />
-          </button>
+        ))}
+      </nav>
+      <div className="mt-auto pt-9">
+        <ChangeVaultPassword onChange={changeVaultPassword} triggerClassName={navItemClass()} />
+        <div className="mt-4 mb-5 rounded-[10px] border border-[#e8efe8] bg-[#f5f8f5] p-4 text-[#4f7360] md:p-3.5 xl:p-4">
+          <ShieldCheck className="size-6" />
+          <strong className="mt-2 mb-1.5 block text-sm font-semibold text-[#365746]">
+            Riêng tư từ bên trong
+          </strong>
+          <p className="text-xs leading-relaxed text-brand-muted">
+            Mật khẩu được mã hóa trước khi lưu vào MongoDB.
+          </p>
+          <span className="mt-3 flex items-center gap-1.5 text-xs tracking-wide">
+            AES-256-GCM <Check className="size-3.5" />
+          </span>
         </div>
+        <button
+          className="flex w-full items-center gap-3 border-t px-1 py-5 text-left"
+          onClick={() => void lock()}
+        >
+          <UserAvatar className="size-9.5" />
+          <span>
+            <strong className="block text-sm font-semibold">Bạn</strong>
+            <small className="mt-1 block text-xs text-muted-foreground">Khóa két & đăng xuất</small>
+          </span>
+          <LogOut className="ml-auto size-4.5 text-icon" />
+        </button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="flex min-h-screen">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 border-r bg-sidebar md:block xl:w-63">
+        {sidebar}
       </aside>
-      <div className="main-shell">
-        <header className="topbar">
-          <div className="breadcrumb">
-            <button
-              className="icon-button mobile-menu"
+      <Sheet open={mobileNav} onOpenChange={setMobileNav}>
+        <SheetContent
+          side="left"
+          className="w-70 p-0 md:hidden"
+          aria-describedby={undefined}
+          onOpenAutoFocus={(event) => event.preventDefault()}
+        >
+          <SheetTitle className="sr-only">Menu điều hướng</SheetTitle>
+          {sidebar}
+        </SheetContent>
+      </Sheet>
+      <div className="w-full min-w-0 md:ml-60 xl:ml-63">
+        <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b bg-white px-4 md:static md:h-20 md:px-6 xl:px-10">
+          <div className="flex items-center gap-2.5 text-sm text-muted-foreground md:gap-4">
+            <Button
+              variant="ghost"
+              size="icon-lg"
+              className="text-ink-secondary md:hidden"
               aria-label="Mở menu"
-              onClick={() => setMobileNav(!mobileNav)}
+              onClick={() => setMobileNav(true)}
             >
-              <Menu size={21} />
-            </button>
-            <span>Không gian cá nhân</span>
-            <ChevronRight size={14} />
-            <strong>Két mật khẩu</strong>
+              <Menu className="size-5.5" />
+            </Button>
+            <span className="hidden md:inline">Không gian cá nhân</span>
+            <ChevronRight className="hidden size-3.5 md:block" />
+            <strong className="font-medium text-ink-secondary">Két mật khẩu</strong>
           </div>
-          <div className="topbar-right">
-            <span className={`connection ${connected ? 'online' : ''}`}>
-              <span />
+          <div className="flex items-center gap-3 lg:gap-5">
+            <span
+              className={cn(
+                'hidden items-center gap-2 text-xs lg:flex',
+                connected ? 'text-brand-muted' : 'text-muted-foreground',
+              )}
+            >
+              <span
+                className={cn('size-1.5 rounded-full', connected ? 'bg-[#67a57c]' : 'bg-[#c1c5c3]')}
+              />
               {connected ? 'MongoDB đã kết nối' : 'Chưa kết nối MongoDB'}
             </span>
-            <button className="icon-button" onClick={() => void lock()} aria-label="Khóa két">
-              <LockKeyhole size={18} />
-            </button>
-            <span className="top-avatar">B</span>
+            <Button
+              variant="ghost"
+              size="icon-lg"
+              className="text-icon hover:text-primary"
+              onClick={() => void lock()}
+              aria-label="Khóa két"
+            >
+              <LockKeyhole className="size-4.5" />
+            </Button>
+            <UserAvatar className="size-8.5 bg-[#eee8dc]" />
           </div>
         </header>
-        <main className="content">
-          <div className="page-heading">
+        <main className="mx-auto max-w-384 overflow-x-clip px-4 pt-6 pb-5 md:px-6 md:pt-8 xl:px-10 xl:pt-11 2xl:pt-15">
+          <div className="mb-6 gap-5 md:mb-8 md:flex md:items-center md:justify-between">
             <div>
-              <span className="eyebrow">GỌN GÀNG. RIÊNG TƯ. AN TOÀN.</span>
-              <h1>
-                Két mật khẩu của bạn<span>.</span>
+              <span className={eyebrowClass}>Gọn gàng. Riêng tư. An toàn.</span>
+              <h1 className="my-2.5 text-3xl font-bold tracking-tight">
+                Két mật khẩu của bạn<span className="text-brand-accent">.</span>
               </h1>
-              <p>Một nơi cho mọi tài khoản. Nhẹ đầu hơn mỗi ngày.</p>
+              <p className="text-sm text-muted-foreground">
+                Một nơi cho mọi tài khoản. Nhẹ đầu hơn mỗi ngày.
+              </p>
             </div>
-            <button className="primary" onClick={newEntry}>
-              <Plus size={19} /> Thêm mật khẩu
-            </button>
+            <Button className="mt-5 h-11 px-4 text-sm md:mt-0" onClick={newEntry}>
+              <Plus className="size-5" /> Thêm mật khẩu
+            </Button>
           </div>
           {error && (
-            <div className="error-banner" role="alert">
+            <div
+              className="mb-6 flex items-center justify-between gap-3 rounded-lg border border-[#f2dcd4] bg-[#fff0ed] px-4 py-3.5 text-sm text-[#9a4f45]"
+              role="alert"
+            >
               <span>{error}</span>
-              <button onClick={() => void load()}>Thử lại</button>
+              <button className="whitespace-nowrap underline" onClick={() => void load()}>
+                Thử lại
+              </button>
             </div>
           )}
           {section === 'Tạo mật khẩu' ? (
@@ -524,75 +587,98 @@ export default function Vault() {
               }}
             />
           ) : (
-            <section className="vault-panel">
-              <div className="panel-heading">
+            <section className="min-w-0 overflow-hidden rounded-xl border bg-card shadow-xs">
+              <div className="flex items-center justify-between p-4 md:p-6">
                 <div>
-                  <h2>
+                  <h2 className="flex items-center gap-2.5 text-lg font-bold tracking-tight">
                     {section}
-                    <span>{filtered.length}</span>
+                    <Badge
+                      variant="secondary"
+                      className="rounded-[5px] bg-muted font-medium text-muted-foreground"
+                    >
+                      {filtered.length}
+                    </Badge>
                   </h2>
-                  <p>Quản lý và truy cập các tài khoản của bạn.</p>
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    Quản lý và truy cập các tài khoản của bạn.
+                  </p>
                 </div>
-                <button
-                  className="icon-button"
+                <Button
+                  variant="ghost"
+                  size="icon-lg"
+                  className="text-icon hover:text-primary"
                   aria-label="Tải lại danh sách"
                   onClick={() => void load()}
                   disabled={loading}
                 >
-                  <RefreshCw size={18} className={loading ? 'spin' : ''} />
-                </button>
+                  <RefreshCw className={cn('size-4.5', loading && 'animate-spin')} />
+                </Button>
               </div>
-              <div className="toolbar">
-                <div className="search">
-                  <Search size={18} />
-                  <input
+              <div className="flex flex-wrap justify-between gap-2.5 px-4 pb-4 md:gap-4 md:px-6 md:pb-5">
+                <div className="relative min-w-30 flex-1 md:max-w-98">
+                  <Search className="pointer-events-none absolute top-1/2 left-3 size-4.5 -translate-y-1/2 text-icon" />
+                  <Input
                     aria-label="Tìm tài khoản"
                     placeholder="Tìm tên, tài khoản hoặc website…"
+                    className="h-10 bg-[#fafbfc] pr-9 pl-9.5"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                   />
                   {search && (
-                    <button
-                      className="icon-button"
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      className="absolute top-1/2 right-1.5 -translate-y-1/2 text-icon"
                       aria-label="Xóa tìm kiếm"
                       onClick={() => setSearch('')}
                     >
-                      <X size={15} />
-                    </button>
+                      <X />
+                    </Button>
                   )}
                 </div>
-                <select aria-label="Sắp xếp" value={sort} onChange={(e) => setSort(e.target.value)}>
-                  <option value="recent">Mới cập nhật</option>
-                  <option value="name">Tên A – Z</option>
-                </select>
+                <Select value={sort} onValueChange={setSort}>
+                  <SelectTrigger
+                    aria-label="Sắp xếp"
+                    className="h-10! w-36 bg-card text-sm md:w-40"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="recent">Mới cập nhật</SelectItem>
+                    <SelectItem value="name">Tên A – Z</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
-              <div className="table-scroll desktop-password-table">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>TÀI KHOẢN</th>
-                      <th>MẬT KHẨU</th>
-                      <th>DANH MỤC</th>
-                      <th>CẬP NHẬT</th>
-                      <th>
+              <div className="hidden md:block">
+                <Table>
+                  <TableHeader className="bg-muted/40">
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead className={headClass}>Tài khoản</TableHead>
+                      <TableHead className={headClass}>Mật khẩu</TableHead>
+                      <TableHead className={headClass}>Danh mục</TableHead>
+                      <TableHead className={cn(headClass, 'hidden xl:table-cell')}>
+                        Cập nhật
+                      </TableHead>
+                      <TableHead className={headClass}>
                         <span className="sr-only">Thao tác</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {filtered.map((entry, i) => (
-                      <tr key={entry.id}>
-                        <td>
-                          <div className="account-cell">
-                            <span className={`account-avatar avatar-${i % 5}`}>
-                              {entry.title.charAt(0).toUpperCase()}
-                            </span>
-                            <div>
-                              <button className="entry-title" onClick={() => void edit(entry)}>
+                      <TableRow key={entry.id}>
+                        <TableCell className={cellClass}>
+                          <div className="flex min-w-44 items-center gap-3">
+                            <EntryAvatar title={entry.title} index={i} />
+                            <div className="min-w-0">
+                              <button
+                                className="block text-left text-sm font-semibold text-[#344446] hover:text-primary"
+                                onClick={() => void edit(entry)}
+                              >
                                 {entry.title}
                               </button>
                               <button
-                                className="username"
+                                className="block max-w-50 truncate pt-1 text-left text-sm text-ink-secondary hover:text-foreground"
                                 title="Sao chép tài khoản"
                                 onClick={() => void copy(entry.username)}
                               >
@@ -604,65 +690,90 @@ export default function Vault() {
                                 href={entry.website}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="website-link"
+                                className="mt-1 self-start text-icon hover:text-primary"
                                 aria-label={`Mở ${entry.title}`}
                               >
-                                <ArrowUpRight size={15} />
+                                <ArrowUpRight className="size-4" />
                               </a>
                             )}
                           </div>
-                        </td>
-                        <td>
-                          <div className="password-cell">
-                            <code>{revealed[entry.id] || '••••••••••••'}</code>
-                            <button
-                              className="icon-button"
+                        </TableCell>
+                        <TableCell className={cellClass}>
+                          <div className="flex w-full min-w-60 items-center gap-0.5 xl:min-w-72">
+                            <code className="min-w-0 flex-1 truncate text-sm tracking-wider">
+                              {revealed[entry.id] || '••••••••••••'}
+                            </code>
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              className="text-icon hover:text-primary"
                               aria-label={revealed[entry.id] ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
                               onClick={() => void reveal(entry)}
                             >
-                              {revealed[entry.id] ? <EyeOff size={16} /> : <Eye size={16} />}
-                            </button>
-                            <button
-                              className="icon-button"
+                              {revealed[entry.id] ? <EyeOff /> : <Eye />}
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              className="text-icon hover:text-primary"
                               aria-label="Sao chép mật khẩu"
                               onClick={() => void copyPassword(entry)}
                             >
-                              <Copy size={15} />
-                            </button>
+                              <Copy />
+                            </Button>
                           </div>
-                          <span className={`strength strength-${entry.strength}`}>
-                            <i />
+                          <span
+                            className={cn(
+                              'mt-1.5 flex items-center gap-1.5 text-xs font-medium',
+                              strengthTextClasses[entry.strength],
+                            )}
+                          >
+                            <i className="block h-0.75 w-4 rounded-full bg-current" />
                             {strengthLabels[entry.strength]}
                           </span>
-                        </td>
-                        <td>
-                          <span className="category-pill">{entry.category}</span>
-                        </td>
-                        <td className="date-cell">
+                        </TableCell>
+                        <TableCell className={cellClass}>
+                          <Badge
+                            variant="outline"
+                            className="h-6 rounded-[5px] bg-muted/60 px-2 font-normal text-ink-secondary"
+                          >
+                            {entry.category}
+                          </Badge>
+                        </TableCell>
+                        <TableCell
+                          className={cn(
+                            cellClass,
+                            'hidden text-sm whitespace-nowrap text-muted-foreground xl:table-cell',
+                          )}
+                        >
                           {new Date(entry.updatedAt).toLocaleDateString('vi-VN')}
-                        </td>
-                        <td>
-                          <div className="row-actions">
-                            <button
-                              className="icon-button"
+                        </TableCell>
+                        <TableCell className={cellClass}>
+                          <div className="flex gap-0.5">
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              className="text-icon hover:text-primary"
                               aria-label={`Sửa ${entry.title}`}
                               onClick={() => void edit(entry)}
                             >
-                              <Pencil size={16} />
-                            </button>
-                            <button
-                              className="icon-button danger-icon"
+                              <Pencil />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              className="text-icon hover:bg-destructive/10 hover:text-destructive"
                               aria-label={`Xóa ${entry.title}`}
                               onClick={() => setDeleting(entry)}
                             >
-                              <Trash2 size={16} />
-                            </button>
+                              <Trash2 />
+                            </Button>
                           </div>
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
               <MobilePasswordList
                 entries={filtered}
@@ -674,249 +785,291 @@ export default function Vault() {
                 onDelete={(entry) => setDeleting(entry)}
               />
               {loading && (
-                <div className="loading-row">
-                  <LoaderCircle size={19} className="spin" /> Đang tải tài khoản…
+                <div className="flex justify-center gap-2 p-6 text-sm text-muted-foreground">
+                  <LoaderCircle className="size-5 animate-spin" /> Đang tải tài khoản…
                 </div>
               )}
               {!loading && !filtered.length && (
-                <div className="empty-state">
-                  <div className="empty-illustration">
-                    <div className="empty-card back" />
-                    <div className="empty-card">
-                      <KeyRound size={27} />
-                      <span />
-                      <span />
+                <div className="px-4 pt-8 pb-9 text-center md:px-5 md:pb-11">
+                  <div className="relative mx-auto mb-5 h-23 w-27.5" aria-hidden="true">
+                    <div className="absolute top-2 left-2 h-16.5 w-19.5 -rotate-11 rounded-[10px] border border-[#dcebe1] bg-[#f9fbfa]" />
+                    <div className="absolute top-3 left-4 grid h-16.5 w-19.5 rotate-6 place-items-center rounded-[10px] border border-[#dcebe1] bg-[#f3f8f5] text-[#5e9477]">
+                      <KeyRound className="size-7" />
                     </div>
-                    <span className="empty-badge">
-                      <Plus size={17} />
+                    <span className="absolute right-1 bottom-2 grid size-7 place-items-center rounded-full border border-[#dde9df] bg-white text-[#5e9477]">
+                      <Plus className="size-4" />
                     </span>
                   </div>
-                  <h3>
+                  <h3 className="mb-2 text-lg font-semibold">
                     {search
                       ? 'Chưa tìm thấy tài khoản'
                       : section === 'Tất cả mật khẩu'
                         ? 'Chiếc két đang chờ bạn'
                         : 'Chưa có tài khoản trong mục này'}
                   </h3>
-                  <p>
+                  <p className="mb-5 text-sm text-muted-foreground">
                     {search
                       ? 'Thử tìm bằng tên tài khoản hoặc website khác.'
                       : 'Lưu tài khoản đầu tiên để mọi thứ luôn trong tầm tay.'}
                   </p>
                   {!search && (
-                    <button className="secondary" onClick={newEntry}>
-                      <Plus size={17} /> Thêm tài khoản đầu tiên
-                    </button>
+                    <Button variant="outline" className="h-10 px-4" onClick={newEntry}>
+                      <Plus /> Thêm tài khoản đầu tiên
+                    </Button>
                   )}
                 </div>
               )}
-              <div className="panel-footer">
+              <div className="flex items-center justify-between gap-3 border-t px-4 py-3.5 text-xs text-muted-foreground md:px-6">
                 <span>
                   {filtered.length} tài khoản{search && ' phù hợp'}
                 </span>
-                <span>
-                  <LockKeyhole size={13} /> Chỉ hiển thị mật khẩu khi bạn yêu cầu
+                <span className="flex max-w-[65%] items-center gap-1.5 text-right md:max-w-none">
+                  <LockKeyhole className="size-3.5 shrink-0" /> Chỉ hiển thị mật khẩu khi bạn yêu
+                  cầu
                 </span>
               </div>
             </section>
           )}
-          <div className="bottom-note">
-            <div>
-              <span className="note-icon">
-                <ShieldCheck size={25} />
-              </span>
-              <div>
-                <strong>Thêm một chút an tâm cho mỗi lần đăng nhập.</strong>
-                <p>Dùng mật khẩu riêng cho từng tài khoản và thay đổi khi cần thiết.</p>
+          <div className="mt-6 flex items-center justify-between gap-4 rounded-xl border border-[#e1eae2] bg-[#edf4ef] p-4 md:p-5 xl:p-6">
+            <div className="flex min-w-0 items-center gap-3 md:gap-4">
+              <ShieldCheck className="size-6 shrink-0 text-[#5e8a66]" />
+              <div className="min-w-0">
+                <strong className="text-sm font-semibold text-[#365746]">
+                  Thêm một chút an tâm cho mỗi lần đăng nhập.
+                </strong>
+                <p className="mt-1.5 text-sm leading-relaxed text-brand-muted">
+                  Dùng mật khẩu riêng cho từng tài khoản và thay đổi khi cần thiết.
+                </p>
               </div>
             </div>
-            <button
-              onClick={() => {
-                choose('Tạo mật khẩu');
-                setGenerated(generate());
-              }}
+            <Button
+              variant="link"
+              className="hidden text-sm text-[#3f6e55] lg:inline-flex"
+              onClick={openGenerator}
             >
-              Tạo mật khẩu mạnh <Sparkles size={16} />
-            </button>
+              Tạo mật khẩu mạnh <Sparkles />
+            </Button>
           </div>
-          <footer className="page-footer">
+          <footer className="mt-8 flex justify-between gap-2 text-xs leading-relaxed text-muted-foreground">
             <span>SavePass · Không gian an toàn của bạn</span>
-            <span>
-              <Database size={13} /> Next.js + MongoDB
+            <span className="flex items-center gap-1.5 whitespace-nowrap">
+              <Database className="size-3.5" /> Next.js + MongoDB
             </span>
           </footer>
         </main>
       </div>
-      <dialog
-        ref={dialog}
-        className="modal"
-        onCancel={() => {
-          setModal(false);
-          setDraft(blank);
-        }}
-      >
-        <form onSubmit={save}>
-          <div className="modal-heading">
-            <div>
-              <span className="eyebrow">KÉT CÁ NHÂN</span>
-              <h2>{editing ? 'Chỉnh sửa tài khoản' : 'Thêm mật khẩu mới'}</h2>
-            </div>
-            <button
-              type="button"
-              className="icon-button"
-              aria-label="Đóng"
-              onClick={() => {
-                setModal(false);
-                setDraft(blank);
-              }}
-            >
-              <X size={21} />
-            </button>
-          </div>
-          <label htmlFor="title">
-            Tên tài khoản <span>*</span>
-          </label>
-          <input
-            id="title"
-            autoFocus
-            required
-            maxLength={100}
-            placeholder="Ví dụ: Google, GitHub, Figma…"
-            value={draft.title}
-            onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-          />
-          <label htmlFor="username">Email / tên đăng nhập</label>
-          <input
-            id="username"
-            maxLength={254}
-            autoComplete="off"
-            placeholder="ban@example.com"
-            value={draft.username}
-            onChange={(e) => setDraft({ ...draft, username: e.target.value })}
-          />
-          <div className="label-row">
-            <label htmlFor="password">
-              Mật khẩu <span>*</span>
-            </label>
-            <button
-              className="text-button"
-              type="button"
-              onClick={() => setDraft({ ...draft, password: generate() })}
-            >
-              <Sparkles size={14} />
-              Tạo ngẫu nhiên
-            </button>
-          </div>
-          <div className="input-with-action">
-            <input
-              id="password"
-              required
-              maxLength={1024}
-              type={show ? 'text' : 'password'}
-              autoComplete="new-password"
-              value={draft.password}
-              onChange={(e) => setDraft({ ...draft, password: e.target.value })}
-              placeholder="Nhập mật khẩu cần lưu"
-            />
-            <button
-              className="icon-button"
-              type="button"
-              aria-label="Hiện hoặc ẩn mật khẩu"
-              onClick={() => setShow(!show)}
-            >
-              {show ? <EyeOff size={18} /> : <Eye size={18} />}
-            </button>
-          </div>
-          {draft.password && (
-            <div className={`password-meter strength-${strength(draft.password)}`}>
+
+      <Dialog open={modal} onOpenChange={(open) => !open && closeEntry()}>
+        <DialogContent
+          showCloseButton={false}
+          aria-describedby={undefined}
+          className="max-h-[90vh] gap-0 overflow-y-auto rounded-2xl p-6 sm:max-w-137.5 md:p-7"
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            document.getElementById('title')?.focus();
+          }}
+        >
+          <form onSubmit={save}>
+            <div className="mb-6 flex items-start justify-between">
               <div>
-                <i style={{ width: `${(strength(draft.password) + 1) * 25}%` }} />
+                <span className={eyebrowClass}>Két cá nhân</span>
+                <DialogTitle className="mt-1.5 text-xl font-bold tracking-tight">
+                  {editing ? 'Chỉnh sửa tài khoản' : 'Thêm mật khẩu mới'}
+                </DialogTitle>
               </div>
-              <span>{strengthLabels[strength(draft.password)]}</span>
+              <DialogClose asChild>
+                <Button variant="ghost" size="icon-lg" className="text-icon" aria-label="Đóng">
+                  <X className="size-5" />
+                </Button>
+              </DialogClose>
             </div>
-          )}
-          <div className="form-grid">
-            <div>
-              <label htmlFor="website">Website</label>
-              <input
-                id="website"
-                type="url"
-                maxLength={2048}
-                placeholder="https://example.com"
-                value={draft.website}
-                onChange={(e) => setDraft({ ...draft, website: e.target.value })}
+            <div className="grid gap-2">
+              <Label htmlFor="title">
+                Tên tài khoản <span className="text-brand-muted">*</span>
+              </Label>
+              <Input
+                id="title"
+                required
+                maxLength={100}
+                className="h-11"
+                placeholder="Ví dụ: Google, GitHub, Figma…"
+                value={draft.title}
+                onChange={(e) => setDraft({ ...draft, title: e.target.value })}
               />
             </div>
-            <div>
-              <label htmlFor="category">Danh mục</label>
-              <select
-                id="category"
-                value={draft.category}
-                onChange={(e) =>
-                  setDraft({ ...draft, category: e.target.value as Draft['category'] })
-                }
-              >
-                {categories.map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-              </select>
+            <div className="mt-4 grid gap-2">
+              <Label htmlFor="username">Email / tên đăng nhập</Label>
+              <Input
+                id="username"
+                maxLength={254}
+                autoComplete="off"
+                className="h-11"
+                placeholder="ban@example.com"
+                value={draft.username}
+                onChange={(e) => setDraft({ ...draft, username: e.target.value })}
+              />
             </div>
+            <div className="mt-4 grid gap-2">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="password">
+                  Mật khẩu <span className="text-brand-muted">*</span>
+                </Label>
+                <Button
+                  type="button"
+                  variant="link"
+                  size="xs"
+                  className="h-auto px-0 text-sm text-[#3f7560]"
+                  onClick={() => setDraft({ ...draft, password: generate() })}
+                >
+                  <Sparkles className="size-3.5" />
+                  Tạo ngẫu nhiên
+                </Button>
+              </div>
+              <PasswordInput
+                id="password"
+                required
+                maxLength={1024}
+                visible={show}
+                onToggle={() => setShow(!show)}
+                autoComplete="new-password"
+                value={draft.password}
+                onChange={(e) => setDraft({ ...draft, password: e.target.value })}
+                placeholder="Nhập mật khẩu cần lưu"
+              />
+              {draft.password && (
+                <div
+                  className={cn(
+                    'flex items-center gap-2.5 text-xs font-medium',
+                    strengthTextClasses[strength(draft.password)],
+                  )}
+                >
+                  <div className="h-1 flex-1 overflow-hidden rounded-full bg-[#f0f2f0]">
+                    <i
+                      className="block h-full bg-current"
+                      style={{ width: `${(strength(draft.password) + 1) * 25}%` }}
+                    />
+                  </div>
+                  <span>{strengthLabels[strength(draft.password)]}</span>
+                </div>
+              )}
+            </div>
+            <div className="mt-4 grid gap-4 md:grid-cols-[1.2fr_1fr]">
+              <div className="grid gap-2">
+                <Label htmlFor="website">Website</Label>
+                <Input
+                  id="website"
+                  type="url"
+                  maxLength={2048}
+                  className="h-11"
+                  placeholder="https://example.com"
+                  value={draft.website}
+                  onChange={(e) => setDraft({ ...draft, website: e.target.value })}
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="category">Danh mục</Label>
+                <Select
+                  value={draft.category}
+                  onValueChange={(value) =>
+                    setDraft({ ...draft, category: value as Draft['category'] })
+                  }
+                >
+                  <SelectTrigger id="category" className="h-11! w-full text-sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {categories.map((c) => (
+                      <SelectItem key={c} value={c}>
+                        {c}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="mt-4 grid gap-2">
+              <Label htmlFor="notes">Ghi chú</Label>
+              <Textarea
+                id="notes"
+                maxLength={5000}
+                rows={3}
+                className="resize-y text-sm"
+                placeholder="Thông tin bạn muốn ghi nhớ…"
+                value={draft.notes}
+                onChange={(e) => setDraft({ ...draft, notes: e.target.value })}
+              />
+            </div>
+            <p className="my-5 flex items-center gap-2 text-sm text-brand-muted">
+              <ShieldCheck className="size-4" />
+              Mật khẩu và ghi chú được mã hóa trước khi lưu.
+            </p>
+            <div className="flex justify-end gap-2.5 border-t pt-5">
+              <Button type="button" variant="outline" className="h-11 px-4" onClick={closeEntry}>
+                Hủy
+              </Button>
+              <Button type="submit" className="h-11 px-4" disabled={busy}>
+                {busy ? <LoaderCircle className="animate-spin" /> : <CheckCheck />}
+                {busy ? 'Đang lưu…' : 'Lưu mật khẩu'}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={Boolean(deleting)} onOpenChange={(open) => !open && setDeleting(null)}>
+        <AlertDialogContent className="gap-0 rounded-2xl p-7 sm:max-w-107.5">
+          <div className="grid size-14 place-items-center rounded-2xl bg-[#faeeeb] text-[#ba7166]">
+            <Trash2 className="size-6" />
           </div>
-          <label htmlFor="notes">Ghi chú</label>
-          <textarea
-            id="notes"
-            maxLength={5000}
-            rows={3}
-            placeholder="Thông tin bạn muốn ghi nhớ…"
-            value={draft.notes}
-            onChange={(e) => setDraft({ ...draft, notes: e.target.value })}
-          />
-          <p className="encrypted-note">
-            <ShieldCheck size={15} />
-            Mật khẩu và ghi chú được mã hóa trước khi lưu.
-          </p>
-          <div className="modal-footer">
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => {
-                setModal(false);
-                setDraft(blank);
-              }}
+          <AlertDialogTitle className="mt-5 text-xl font-bold tracking-tight">
+            Xóa tài khoản?
+          </AlertDialogTitle>
+          <AlertDialogDescription className="mt-3 text-sm leading-relaxed">
+            Bạn sẽ xóa “{deleting?.title}” khỏi két mật khẩu. Thao tác này không thể hoàn tác.
+          </AlertDialogDescription>
+          <div className="mt-5 flex justify-end gap-2.5 border-t pt-5">
+            <AlertDialogCancel className="h-11 px-4">Giữ lại</AlertDialogCancel>
+            <Button
+              className="h-11 bg-destructive px-4 text-white hover:bg-destructive/90"
+              disabled={busy}
+              onClick={() => void remove()}
             >
-              Hủy
-            </button>
-            <button className="primary" disabled={busy}>
-              {busy ? <LoaderCircle size={17} className="spin" /> : <CheckCheck size={17} />}
-              {busy ? 'Đang lưu…' : 'Lưu mật khẩu'}
-            </button>
+              {busy ? 'Đang xóa…' : 'Xóa tài khoản'}
+            </Button>
           </div>
-        </form>
-      </dialog>
-      <dialog ref={deleteDialog} className="modal delete-modal" onCancel={() => setDeleting(null)}>
-        <div className="mini-icon delete-icon">
-          <Trash2 size={25} />
-        </div>
-        <h2>Xóa tài khoản?</h2>
-        <p>Bạn sẽ xóa “{deleting?.title}” khỏi két mật khẩu. Thao tác này không thể hoàn tác.</p>
-        <div className="modal-footer">
-          <button className="secondary" onClick={() => setDeleting(null)}>
-            Giữ lại
-          </button>
-          <button className="primary destructive" disabled={busy} onClick={() => void remove()}>
-            {busy ? 'Đang xóa…' : 'Xóa tài khoản'}
-          </button>
-        </div>
-      </dialog>
-      {toast && (
-        <div className="toast" role="status">
-          <Check size={17} />
-          {toast}
-          <button className="icon-button" aria-label="Đóng thông báo" onClick={() => setToast('')}>
-            <X size={16} />
-          </button>
-        </div>
-      )}
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
+  );
+}
+
+const headClass =
+  'h-auto px-4 py-3.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase first:pl-6 max-xl:px-3 max-xl:first:pl-6';
+const cellClass = 'px-4 py-5 first:pl-6 max-xl:px-3 max-xl:first:pl-6';
+
+function CountPill({ active, children }: { active: boolean; children: React.ReactNode }) {
+  return (
+    <span
+      className={cn(
+        'ml-auto text-xs',
+        active && 'rounded-[5px] bg-[#d8eae0] px-1.5 py-0.5 text-sidebar-accent-foreground',
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
+function UserAvatar({ className }: { className?: string }) {
+  return (
+    <span
+      className={cn(
+        'grid shrink-0 place-items-center rounded-full border-3 border-white bg-[#f0e6d9] text-sm font-semibold text-[#7a6246]',
+        className,
+      )}
+      aria-hidden="true"
+    >
+      B
+    </span>
   );
 }

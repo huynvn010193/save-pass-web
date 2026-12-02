@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
+import { Toaster } from '@/components/ui/sonner';
+import { cn } from '@/lib/utils';
 import './globals.css';
 
 const inter = Inter({
@@ -15,8 +17,11 @@ export const metadata: Metadata = {
 };
 export default function Layout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="vi" className={inter.variable}>
-      <body>{children}</body>
+    <html lang="vi" className={cn('font-sans', inter.variable)}>
+      <body>
+        {children}
+        <Toaster />
+      </body>
     </html>
   );
 }

@@ -1,8 +1,14 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { Check, Copy, Eye, EyeOff, Plus, RefreshCw, Sparkles, X } from 'lucide-react';
-import { isValidCreatedPassword, passwordRequirements } from '@/lib/password-policy';
+import { Copy, Plus, RefreshCw, Sparkles } from 'lucide-react';
+import { isValidCreatedPassword } from '@/lib/password-policy';
+import { cn } from '@/lib/utils';
+import PasswordInput from '@/components/password-input';
+import PasswordRequirements from '@/components/password-requirements';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 
 type Props = {
   generated: string;
@@ -11,13 +17,15 @@ type Props = {
   onUse: (password: string) => void;
 };
 
+const modeItemClass =
+  'h-10 flex-1 rounded-[7px] px-5 text-sm font-semibold text-brand-muted hover:bg-white/60 data-[state=on]:bg-white data-[state=on]:text-primary data-[state=on]:shadow-sm md:flex-none';
+
 export default function PasswordGenerator({ generated, onRegenerate, onCopy, onUse }: Props) {
   const [mode, setMode] = useState<'random' | 'manual'>('random');
   const [manual, setManual] = useState('');
   const [visible, setVisible] = useState(false);
   const value = mode === 'manual' ? manual : generated;
   const valid = isValidCreatedPassword(value);
-  const requirements = passwordRequirements(value);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -25,63 +33,62 @@ export default function PasswordGenerator({ generated, onRegenerate, onCopy, onU
   }
 
   return (
-    <section className="generator-panel">
-      <div className="mini-icon">
-        <Sparkles size={28} />
+    <section className="rounded-xl border bg-card px-4 py-8 text-center md:px-6 md:py-12">
+      <div className="mx-auto mb-5 grid size-14 place-items-center rounded-2xl bg-accent text-[#4f8467]">
+        <Sparkles className="size-7" />
       </div>
-      <h2>Tạo một mật khẩu thật mạnh</h2>
-      <p>Tạo ngẫu nhiên hoặc tự nhập mật khẩu theo ý bạn.</p>
-      <div className="generator-modes" role="group" aria-label="Cách tạo mật khẩu">
-        <button type="button" aria-pressed={mode === 'random'} onClick={() => setMode('random')}>
+      <h2 className="text-2xl font-bold tracking-tight">Tạo một mật khẩu thật mạnh</h2>
+      <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+        Tạo ngẫu nhiên hoặc tự nhập mật khẩu theo ý bạn.
+      </p>
+      <ToggleGroup
+        type="single"
+        value={mode}
+        onValueChange={(next) => next && setMode(next as 'random' | 'manual')}
+        aria-label="Cách tạo mật khẩu"
+        spacing={1}
+        className="mx-auto mt-6 w-full rounded-[10px] border border-[#e2eae5] bg-[#f0f4f2] p-1 md:w-fit"
+      >
+        <ToggleGroupItem value="random" className={modeItemClass}>
           Ngẫu nhiên
-        </button>
-        <button type="button" aria-pressed={mode === 'manual'} onClick={() => setMode('manual')}>
+        </ToggleGroupItem>
+        <ToggleGroupItem value="manual" className={modeItemClass}>
           Tự nhập
-        </button>
-      </div>
-      <form onSubmit={submit} className="generator-form">
+        </ToggleGroupItem>
+      </ToggleGroup>
+      <form onSubmit={submit} className="mx-auto max-w-130">
         {mode === 'manual' ? (
           <>
-            <label htmlFor="manual-password">Mật khẩu bạn muốn tạo</label>
-            <div className="generated manual-generated">
-              <input
-                id="manual-password"
-                type={visible ? 'text' : 'password'}
-                value={manual}
-                onChange={(event) => setManual(event.target.value)}
-                maxLength={1024}
-                autoComplete="new-password"
-                spellCheck={false}
-                autoCapitalize="none"
-                placeholder="Nhập mật khẩu của bạn"
-                aria-describedby="manual-password-rules manual-password-status"
-                aria-invalid={manual.length > 0 && !valid}
-              />
-              <button
-                type="button"
-                className="icon-button"
-                aria-label={visible ? 'Ẩn mật khẩu tự nhập' : 'Hiện mật khẩu tự nhập'}
-                onClick={() => setVisible(!visible)}
-              >
-                {visible ? <EyeOff size={20} /> : <Eye size={20} />}
-              </button>
-            </div>
-            <ul id="manual-password-rules" className="password-requirements">
-              {requirements.map((rule) => (
-                <li key={rule.id} className={rule.met ? 'met' : ''}>
-                  {rule.met ? (
-                    <Check size={16} aria-hidden="true" />
-                  ) : (
-                    <X size={16} aria-hidden="true" />
-                  )}
-                  <span className="sr-only">{rule.met ? 'Đã đạt: ' : 'Chưa đạt: '}</span>
-                  {rule.label}
-                </li>
-              ))}
-            </ul>
+            <Label htmlFor="manual-password" className="mt-6 mb-2 text-left">
+              Mật khẩu bạn muốn tạo
+            </Label>
+            <PasswordInput
+              id="manual-password"
+              visible={visible}
+              onToggle={() => setVisible(!visible)}
+              toggleLabel={visible ? 'Ẩn mật khẩu tự nhập' : 'Hiện mật khẩu tự nhập'}
+              value={manual}
+              onChange={(event) => setManual(event.target.value)}
+              maxLength={1024}
+              autoComplete="new-password"
+              spellCheck={false}
+              autoCapitalize="none"
+              placeholder="Nhập mật khẩu của bạn"
+              aria-describedby="manual-password-rules manual-password-status"
+              aria-invalid={manual.length > 0 && !valid}
+              className="h-13 bg-[#f8fbf9] font-mono text-base text-[#365f48] placeholder:font-sans md:text-lg"
+            />
+            <PasswordRequirements
+              id="manual-password-rules"
+              value={manual}
+              className="my-4.5 md:grid-cols-2"
+            />
             <p
               id="manual-password-status"
-              className={`generator-status ${valid ? 'valid' : ''}`}
+              className={cn(
+                'mt-4 mb-6 text-sm leading-relaxed',
+                valid ? 'text-primary' : 'text-muted-foreground',
+              )}
               role="status"
             >
               {valid
@@ -91,34 +98,41 @@ export default function PasswordGenerator({ generated, onRegenerate, onCopy, onU
           </>
         ) : (
           <>
-            <div className="generated">
-              <code>{generated}</code>
-              <button
+            <div className="mx-auto mt-7 mb-4 flex items-center justify-between gap-2.5 rounded-[10px] border border-[#dfebe3] bg-[#f8fbf9] p-4">
+              <code className="min-w-0 text-base break-all text-[#3f6f55] md:text-xl">
+                {generated}
+              </code>
+              <Button
                 type="button"
-                className="icon-button"
+                variant="ghost"
+                size="icon-lg"
+                className="text-icon hover:text-primary [&_svg:not([class*='size-'])]:size-5"
                 aria-label="Tạo lại"
                 onClick={onRegenerate}
               >
-                <RefreshCw size={20} />
-              </button>
+                <RefreshCw />
+              </Button>
             </div>
-            <p className="generator-status">20 ký tự ngẫu nhiên, kết hợp chữ, số và ký hiệu.</p>
+            <p className="mt-4 mb-6 text-sm leading-relaxed text-muted-foreground">
+              20 ký tự ngẫu nhiên, kết hợp chữ, số và ký hiệu.
+            </p>
           </>
         )}
-        <div className="generator-actions">
-          <button
+        <div className="flex flex-wrap justify-center gap-2.5">
+          <Button
             type="button"
-            className="secondary"
+            variant="outline"
+            className="h-11 px-4"
             disabled={!valid}
             onClick={() => {
               if (valid) onCopy(value);
             }}
           >
-            <Copy size={17} /> Sao chép
-          </button>
-          <button type="submit" className="primary" disabled={!valid}>
-            <Plus size={17} /> Dùng mật khẩu này
-          </button>
+            <Copy /> Sao chép
+          </Button>
+          <Button type="submit" className="h-11 px-4" disabled={!valid}>
+            <Plus /> Dùng mật khẩu này
+          </Button>
         </div>
       </form>
     </section>
