@@ -23,6 +23,7 @@ import {
   Search,
   ShieldCheck,
   Sparkles,
+  StickyNote,
   Trash2,
   X,
 } from 'lucide-react';
@@ -33,6 +34,7 @@ import { cn } from '@/lib/utils';
 import { Brand, EntryAvatar } from '@/components/brand';
 import PasswordInput from '@/components/password-input';
 import PasswordGenerator from '@/components/password-generator';
+import NotesPanel from '@/components/notes-panel';
 import ChangeVaultPassword from '@/components/change-vault-password';
 import MobilePasswordList, { type MobileEntry as Entry } from '@/components/mobile-password-list';
 import { Badge } from '@/components/ui/badge';
@@ -440,6 +442,10 @@ export default function Vault() {
           Tất cả mật khẩu
           <CountPill active={section === 'Tất cả mật khẩu'}>{entries.length}</CountPill>
         </button>
+        <button className={navItemClass(section === 'Ghi chú')} onClick={() => choose('Ghi chú')}>
+          <StickyNote className="size-5" />
+          Ghi chú
+        </button>
         <button className={navItemClass(section === 'Tạo mật khẩu')} onClick={openGenerator}>
           <Sparkles className="size-5" />
           Tạo mật khẩu
@@ -522,7 +528,9 @@ export default function Vault() {
             </Button>
             <span className="hidden md:inline">Không gian cá nhân</span>
             <ChevronRight className="hidden size-3.5 md:block" />
-            <strong className="font-medium text-ink-secondary">Két mật khẩu</strong>
+            <strong className="font-medium text-ink-secondary">
+              {section === 'Ghi chú' ? 'Ghi chú' : 'Két mật khẩu'}
+            </strong>
           </div>
           <div className="flex items-center gap-3 lg:gap-5">
             <span
@@ -549,21 +557,23 @@ export default function Vault() {
           </div>
         </header>
         <main className="mx-auto max-w-384 overflow-x-clip px-4 pt-6 pb-5 md:px-6 md:pt-8 xl:px-10 xl:pt-11 2xl:pt-15">
-          <div className="mb-6 gap-5 md:mb-8 md:flex md:items-center md:justify-between">
-            <div>
-              <span className={eyebrowClass}>Gọn gàng. Riêng tư. An toàn.</span>
-              <h1 className="my-2.5 text-3xl font-bold tracking-tight">
-                Két mật khẩu của bạn<span className="text-brand-accent">.</span>
-              </h1>
-              <p className="text-sm text-muted-foreground">
-                Một nơi cho mọi tài khoản. Nhẹ đầu hơn mỗi ngày.
-              </p>
+          {section !== 'Ghi chú' && (
+            <div className="mb-6 gap-5 md:mb-8 md:flex md:items-center md:justify-between">
+              <div>
+                <span className={eyebrowClass}>Gọn gàng. Riêng tư. An toàn.</span>
+                <h1 className="my-2.5 text-3xl font-bold tracking-tight">
+                  Két mật khẩu của bạn<span className="text-brand-accent">.</span>
+                </h1>
+                <p className="text-sm text-muted-foreground">
+                  Một nơi cho mọi tài khoản. Nhẹ đầu hơn mỗi ngày.
+                </p>
+              </div>
+              <Button className="mt-5 h-11 px-4 text-sm md:mt-0" onClick={newEntry}>
+                <Plus className="size-5" /> Thêm mật khẩu
+              </Button>
             </div>
-            <Button className="mt-5 h-11 px-4 text-sm md:mt-0" onClick={newEntry}>
-              <Plus className="size-5" /> Thêm mật khẩu
-            </Button>
-          </div>
-          {error && (
+          )}
+          {section !== 'Ghi chú' && error && (
             <div
               className="mb-6 flex items-center justify-between gap-3 rounded-lg border border-[#f2dcd4] bg-[#fff0ed] px-4 py-3.5 text-sm text-[#9a4f45]"
               role="alert"
@@ -574,7 +584,9 @@ export default function Vault() {
               </button>
             </div>
           )}
-          {section === 'Tạo mật khẩu' ? (
+          {section === 'Ghi chú' ? (
+            <NotesPanel api={api} />
+          ) : section === 'Tạo mật khẩu' ? (
             <PasswordGenerator
               generated={generated}
               onRegenerate={() => setGenerated(generate())}
@@ -830,26 +842,28 @@ export default function Vault() {
               </div>
             </section>
           )}
-          <div className="mt-6 flex items-center justify-between gap-4 rounded-xl border border-[#e1eae2] bg-[#edf4ef] p-4 md:p-5 xl:p-6">
-            <div className="flex min-w-0 items-center gap-3 md:gap-4">
-              <ShieldCheck className="size-6 shrink-0 text-[#5e8a66]" />
-              <div className="min-w-0">
-                <strong className="text-sm font-semibold text-[#365746]">
-                  Thêm một chút an tâm cho mỗi lần đăng nhập.
-                </strong>
-                <p className="mt-1.5 text-sm leading-relaxed text-brand-muted">
-                  Dùng mật khẩu riêng cho từng tài khoản và thay đổi khi cần thiết.
-                </p>
+          {section !== 'Ghi chú' && (
+            <div className="mt-6 flex items-center justify-between gap-4 rounded-xl border border-[#e1eae2] bg-[#edf4ef] p-4 md:p-5 xl:p-6">
+              <div className="flex min-w-0 items-center gap-3 md:gap-4">
+                <ShieldCheck className="size-6 shrink-0 text-[#5e8a66]" />
+                <div className="min-w-0">
+                  <strong className="text-sm font-semibold text-[#365746]">
+                    Thêm một chút an tâm cho mỗi lần đăng nhập.
+                  </strong>
+                  <p className="mt-1.5 text-sm leading-relaxed text-brand-muted">
+                    Dùng mật khẩu riêng cho từng tài khoản và thay đổi khi cần thiết.
+                  </p>
+                </div>
               </div>
+              <Button
+                variant="link"
+                className="hidden text-sm text-[#3f6e55] lg:inline-flex"
+                onClick={openGenerator}
+              >
+                Tạo mật khẩu mạnh <Sparkles />
+              </Button>
             </div>
-            <Button
-              variant="link"
-              className="hidden text-sm text-[#3f6e55] lg:inline-flex"
-              onClick={openGenerator}
-            >
-              Tạo mật khẩu mạnh <Sparkles />
-            </Button>
-          </div>
+          )}
           <footer className="mt-8 flex justify-between gap-2 text-xs leading-relaxed text-muted-foreground">
             <span>SavePass · Không gian an toàn của bạn</span>
             <span className="flex items-center gap-1.5 whitespace-nowrap">

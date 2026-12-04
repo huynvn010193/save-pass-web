@@ -80,3 +80,9 @@ Integration test dùng MongoDB tạm riêng (`mongodb-memory-server`, có tải 
 Build production: `npm run build && npm start`. Cookie Secure cần HTTPS khi chạy production trong trình duyệt.
 
 Tài liệu chính thức: [Next.js Route Handlers](https://nextjs.org/docs/app/api-reference/file-conventions/route), [MongoDB connection pools](https://www.mongodb.com/docs/drivers/node/current/connect/connection-options/connection-pools/).
+
+## Ghi chú cá nhân
+
+Menu **Ghi chú** lưu thông tin văn bản độc lập với tài khoản/mật khẩu. Mỗi ghi chú có tiêu đề (tối đa 120 ký tự), tài khoản không bắt buộc (tối đa 254 ký tự) và nội dung nhiều dòng (tối đa 10.000 ký tự). Có xem đầy đủ, thêm/sửa/xóa với xác nhận, sao chép, tìm trong tiêu đề/nội dung và sắp xếp. Không cần nhập email, website hoặc mật khẩu.
+
+API `/api/notes` (GET/POST) và `/api/notes/[id]` (GET/PUT/DELETE) dùng cùng xác thực mở két và kiểm tra origin như API mật khẩu. Tiêu đề, tài khoản và nội dung được mã hóa AES-256-GCM bằng `ENCRYPTION_KEY` hiện tại, lưu trong collection `save-pass-notes` của database đã cấu hình. Collection được tạo khi lưu ghi chú đầu tiên; không cần thêm biến môi trường. Nội dung được giải mã sau khi xác thực để hiển thị và tìm kiếm; không lưu vào localStorage.

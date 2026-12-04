@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { MongoClient } from 'mongodb';
-import { hashPassword, verifyPassword } from '../src/lib/crypto';
+import { hashPassword, verifyPassword, encrypt } from '../src/lib/crypto';
 
 test(
   'API: authorization, CRUD, encrypted storage, origin checks and rate limiting',
@@ -109,6 +109,69 @@ test(
       const revealed = await request(`/passwords/${id}/reveal`, 'POST', undefined, cookie);
       assert.deepEqual(await revealed.json(), { password: entry.password, notes: entry.notes });
       assert.equal(revealed.headers.get('cache-control'), 'no-store');
+      const noteInput = {
+        title: 'Thông tin thử nghiệm',
+        account: '00123456789',
+        content: 'Ngân hàng: tài khoản mẫu\n\nMã tham chiếu: DEMO-123\nDòng tiếng Việt có dấu.  ',
+      };
+      assert.equal((await request('/notes')).status, 401);
+      assert.equal((await request('/notes', 'POST', noteInput)).status, 401);
+      assert.equal(
+        (await request('/notes', 'POST', noteInput, cookie, 'https://evil.example')).status,
+        403,
+      );
+      for (const invalidNote of [
+        { title: '', content: 'text' },
+        { title: 'Title', content: '   ' },
+        { title: 'Title', content: 'x'.repeat(10001) },
+      ]) {
+        assert.equal((await request('/notes', 'POST', invalidNote, cookie)).status, 400);
+      }
+      const noteCreated = await request('/notes', 'POST', noteInput, cookie);
+      assert.equal(noteCreated.status, 201);
+      const { id: noteId } = await noteCreated.json();
+      const notesList = await request('/notes', 'GET', undefined, cookie);
+      assert.equal(notesList.headers.get('cache-control'), 'no-store');
+      const { notes } = await notesList.json();
+      assert.equal(notes.length, 1);
+      assert.equal(notes[0].title, noteInput.title);
+      assert.equal(notes[0].content, noteInput.content);
+      assert.equal(notes[0].account, noteInput.account);
+      assert.equal(notes[0].secret, undefined);
+      const storedNote = await client
+        .db('save-pass-test')
+        .collection('save-pass-notes')
+        .findOne({});
+      assert.ok(storedNote?.secret);
+      assert.ok(!JSON.stringify(storedNote).includes(noteInput.title));
+      assert.ok(!JSON.stringify(storedNote).includes(noteInput.account));
+      assert.ok(!JSON.stringify(storedNote).includes('DEMO-123'));
+      const detail = await (await request(`/notes/${noteId}`, 'GET', undefined, cookie)).json();
+      assert.equal(detail.note.content, noteInput.content);
+      for (const method of ['GET', 'PUT', 'DELETE']) {
+        assert.equal(
+          (await request(`/notes/${noteId}`, method, method === 'PUT' ? noteInput : undefined))
+            .status,
+          401,
+        );
+      }
+      assert.equal(
+        (await request(`/notes/${noteId}`, 'PUT', noteInput, cookie, 'https://evil.example'))
+          .status,
+        403,
+      );
+      assert.equal(
+        (await request(`/notes/${noteId}`, 'DELETE', undefined, cookie, 'https://evil.example'))
+          .status,
+        403,
+      );
+      assert.equal((await request('/notes/invalid', 'GET', undefined, cookie)).status, 400);
+      assert.equal((await request(`/notes/${id}`, 'GET', undefined, cookie)).status, 404);
+      assert.equal(
+        (await request(`/passwords/${noteId}/reveal`, 'POST', undefined, cookie)).status,
+        404,
+      );
+
       const changeInput = {
         currentPassword: 'test-master-password',
         newPassword: 'NewVaultPassword123!',
@@ -173,6 +236,52 @@ test(
       const newLogin = await request('/auth', 'POST', { password: changeInput.newPassword });
       assert.equal(newLogin.status, 200);
       cookie = newLogin.headers.get('set-cookie')!.split(';')[0];
+      const retainedNote = await (
+        await request(`/notes/${noteId}`, 'GET', undefined, cookie)
+      ).json();
+      assert.equal(retainedNote.note.content, noteInput.content);
+      const editedNote = {
+        title: 'Ghi chú đã sửa',
+        account: 'demo@example.com',
+        content: 'Nội dung mới\nGiữ nguyên xuống dòng.',
+      };
+      assert.equal(
+        (await request(`/notes/${noteId}`, 'PUT', { title: 'Title', content: '' }, cookie)).status,
+        400,
+      );
+      assert.equal((await request(`/notes/${noteId}`, 'PUT', editedNote, cookie)).status, 200);
+      const noteAfterEdit = await (
+        await request(`/notes/${noteId}`, 'GET', undefined, cookie)
+      ).json();
+      assert.equal(noteAfterEdit.note.title, editedNote.title);
+      assert.equal(noteAfterEdit.note.content, editedNote.content);
+      assert.equal(noteAfterEdit.note.account, editedNote.account);
+      const { ObjectId } = await import('mongodb');
+      process.env.ENCRYPTION_KEY = 'ab'.repeat(32);
+      await client
+        .db('save-pass-test')
+        .collection('save-pass-notes')
+        .updateOne(
+          { _id: new ObjectId(noteId) },
+          {
+            $set: {
+              secret: encrypt(
+                JSON.stringify({ title: 'Ghi chú cũ', content: 'Chưa có tài khoản' }),
+              ),
+            },
+          },
+        );
+      const legacyNote = await (await request(`/notes/${noteId}`, 'GET', undefined, cookie)).json();
+      assert.equal(legacyNote.note.account, '');
+      assert.equal((await request(`/notes/${noteId}`, 'DELETE', undefined, cookie)).status, 200);
+      assert.equal((await request(`/notes/${noteId}`, 'GET', undefined, cookie)).status, 404);
+      assert.equal((await request(`/notes/${noteId}`, 'PUT', editedNote, cookie)).status, 404);
+      assert.equal((await request(`/notes/${noteId}`, 'DELETE', undefined, cookie)).status, 404);
+      assert.equal(
+        (await (await request('/notes', 'GET', undefined, cookie)).json()).notes.length,
+        0,
+      );
+
       const unchangedSecret = await request(`/passwords/${id}/reveal`, 'POST', undefined, cookie);
       assert.deepEqual(await unchangedSecret.json(), {
         password: entry.password,

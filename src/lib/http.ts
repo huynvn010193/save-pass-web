@@ -45,9 +45,9 @@ export async function authorize(request: Request) {
   if (!(await authenticated())) throw new ApiError(401, 'Phiên đã hết hạn. Vui lòng mở khóa lại.');
   if (!['GET', 'HEAD'].includes(request.method)) sameOrigin(request);
 }
-export async function body(request: Request) {
+export async function body(request: Request, maxLength = 20000) {
   const text = await request.text();
-  if (text.length > 20000) throw new ApiError(413, 'Dữ liệu quá lớn.');
+  if (text.length > maxLength) throw new ApiError(413, 'Dữ liệu quá lớn.');
   try {
     return JSON.parse(text);
   } catch {
