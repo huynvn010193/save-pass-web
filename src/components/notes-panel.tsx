@@ -152,53 +152,44 @@ export default function NotesPanel({ api }: Props) {
 
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-5 md:mb-8">
-        <div>
-          <span className="text-xs font-semibold tracking-wider text-brand-muted uppercase">
-            Không gian riêng của bạn
-          </span>
-          <h1 className="my-2.5 text-3xl font-bold tracking-tight">
-            Ghi chú cá nhân<span className="text-brand-accent">.</span>
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Lưu những thông tin cần nhớ, gọn gàng trong một nơi.
-          </p>
-        </div>
-        <Button className="h-11 px-4" onClick={openNew}>
-          <Plus />
-          Thêm ghi chú
-        </Button>
-      </div>
       <section className="overflow-hidden rounded-xl border bg-card shadow-xs">
-        <div className="flex flex-wrap items-center gap-3 border-b p-4 md:p-6">
-          <div className="relative min-w-40 flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              aria-label="Tìm ghi chú"
-              placeholder="Tìm tiêu đề, tài khoản hoặc nội dung…"
-              className="h-11 pl-10"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
+        <h1 className="sr-only">Ghi chú cá nhân</h1>
+        <div className="flex flex-col gap-2.5 border-b p-4 md:flex-row md:items-center md:justify-between md:gap-4 md:px-6 md:py-5">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <div className="relative min-w-0 flex-1 md:max-w-98">
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                aria-label="Tìm ghi chú"
+                placeholder="Tìm tiêu đề, tài khoản hoặc nội dung…"
+                className="h-10 pl-10"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </div>
+            <Button
+              variant="ghost"
+              size="icon-lg"
+              aria-label="Tải lại ghi chú"
+              disabled={loading}
+              onClick={() => void load()}
+            >
+              <RefreshCw className={loading ? 'animate-spin' : ''} />
+            </Button>
           </div>
-          <select
-            aria-label="Sắp xếp ghi chú"
-            className="h-11 rounded-lg border bg-background px-3 text-sm"
-            value={sort}
-            onChange={(event) => setSort(event.target.value)}
-          >
-            <option value="recent">Mới cập nhật</option>
-            <option value="name">Tên A–Z</option>
-          </select>
-          <Button
-            variant="ghost"
-            size="icon-lg"
-            aria-label="Tải lại ghi chú"
-            disabled={loading}
-            onClick={() => void load()}
-          >
-            <RefreshCw className={loading ? 'animate-spin' : ''} />
-          </Button>
+          <div className="flex shrink-0 items-center gap-2.5">
+            <select
+              aria-label="Sắp xếp ghi chú"
+              className="h-10 min-w-0 flex-1 md:w-40 md:flex-none rounded-lg border bg-background px-3 text-sm"
+              value={sort}
+              onChange={(event) => setSort(event.target.value)}
+            >
+              <option value="recent">Mới cập nhật</option>
+              <option value="name">Tên A–Z</option>
+            </select>
+            <Button className="h-10 px-4 text-sm" onClick={openNew}>
+              <Plus className="size-5" /> Thêm ghi chú
+            </Button>
+          </div>
         </div>
         {error && (
           <div
