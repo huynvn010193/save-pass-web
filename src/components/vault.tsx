@@ -34,6 +34,7 @@ import { cn } from '@/lib/utils';
 import { Brand, EntryAvatar } from '@/components/brand';
 import PasswordInput from '@/components/password-input';
 import PasswordGenerator from '@/components/password-generator';
+import Pagination from '@/components/pagination';
 import NotesPanel from '@/components/notes-panel';
 import ChangeVaultPassword from '@/components/change-vault-password';
 import MobilePasswordList, { type MobileEntry as Entry } from '@/components/mobile-password-list';
@@ -113,6 +114,8 @@ const navItemClass = (active = false) =>
       'bg-sidebar-accent font-semibold text-sidebar-accent-foreground hover:bg-sidebar-accent',
   );
 
+const PAGE_SIZE = 10;
+
 export default function Vault() {
   const [auth, setAuth] = useState<boolean | null>(null);
   const [master, setMaster] = useState('');
@@ -124,6 +127,8 @@ export default function Vault() {
   const [section, setSection] = useState('Tất cả mật khẩu');
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState('recent');
+  const [page, setPage] = useState(1);
+  const listRef = useRef<HTMLElement>(null);
   const [modal, setModal] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft>(blank);
@@ -235,6 +240,7 @@ export default function Vault() {
       setModal(false);
       setDraft(blank);
       setRevealed({});
+      if (!editing) setPage(1);
       notice(editing ? 'Đã cập nhật tài khoản' : 'Đã lưu mật khẩu an toàn');
       await load();
     } catch (e) {
@@ -341,8 +347,18 @@ export default function Vault() {
     .sort((a, b) =>
       sort === 'name' ? a.title.localeCompare(b.title) : b.updatedAt.localeCompare(a.updatedAt),
     );
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  // Clamped so deleting the last entry of a page falls back to the previous one.
+  const currentPage = Math.min(page, pageCount);
+  const pageStart = (currentPage - 1) * PAGE_SIZE;
+  const paged = filtered.slice(pageStart, pageStart + PAGE_SIZE);
+  function changePage(next: number) {
+    setPage(next);
+    listRef.current?.scrollIntoView({ block: 'start' });
+  }
   const choose = (name: string) => {
     setSection(name);
+    setPage(1);
     setMobileNav(false);
   };
   const openGenerator = () => {
@@ -556,23 +572,7 @@ export default function Vault() {
             <UserAvatar className="size-8.5 bg-[#eee8dc]" />
           </div>
         </header>
-        <main className="mx-auto max-w-384 overflow-x-clip px-4 pt-6 pb-5 md:px-6 md:pt-8 xl:px-10 xl:pt-11 2xl:pt-15">
-          {section !== 'Ghi chú' && (
-            <div className="mb-6 gap-5 md:mb-8 md:flex md:items-center md:justify-between">
-              <div>
-                <span className={eyebrowClass}>Gọn gàng. Riêng tư. An toàn.</span>
-                <h1 className="my-2.5 text-3xl font-bold tracking-tight">
-                  Két mật khẩu của bạn<span className="text-brand-accent">.</span>
-                </h1>
-                <p className="text-sm text-muted-foreground">
-                  Một nơi cho mọi tài khoản. Nhẹ đầu hơn mỗi ngày.
-                </p>
-              </div>
-              <Button className="mt-5 h-11 px-4 text-sm md:mt-0" onClick={newEntry}>
-                <Plus className="size-5" /> Thêm mật khẩu
-              </Button>
-            </div>
-          )}
+        <main className="mx-auto max-w-384 overflow-x-clip px-4 pt-2 pb-2 md:px-6 md:pt-8 xl:px-10 xl:pt-4 2xl:pt-4">
           {section !== 'Ghi chú' && error && (
             <div
               className="mb-6 flex items-center justify-between gap-3 rounded-lg border border-[#f2dcd4] bg-[#fff0ed] px-4 py-3.5 text-sm text-[#9a4f45]"
@@ -599,67 +599,74 @@ export default function Vault() {
               }}
             />
           ) : (
-            <section className="min-w-0 overflow-hidden rounded-xl border bg-card shadow-xs">
-              <div className="flex items-center justify-between p-4 md:p-6">
-                <div>
-                  <h2 className="flex items-center gap-2.5 text-lg font-bold tracking-tight">
-                    {section}
-                    <Badge
-                      variant="secondary"
-                      className="rounded-[5px] bg-muted font-medium text-muted-foreground"
-                    >
-                      {filtered.length}
-                    </Badge>
-                  </h2>
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    Quản lý và truy cập các tài khoản của bạn.
-                  </p>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="icon-lg"
-                  className="text-icon hover:text-primary"
-                  aria-label="Tải lại danh sách"
-                  onClick={() => void load()}
-                  disabled={loading}
-                >
-                  <RefreshCw className={cn('size-4.5', loading && 'animate-spin')} />
-                </Button>
-              </div>
-              <div className="flex flex-wrap justify-between gap-2.5 px-4 pb-4 md:gap-4 md:px-6 md:pb-5">
-                <div className="relative min-w-30 flex-1 md:max-w-98">
-                  <Search className="pointer-events-none absolute top-1/2 left-3 size-4.5 -translate-y-1/2 text-icon" />
-                  <Input
-                    aria-label="Tìm tài khoản"
-                    placeholder="Tìm tên, tài khoản hoặc website…"
-                    className="h-10 bg-[#fafbfc] pr-9 pl-9.5"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                  />
-                  {search && (
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      className="absolute top-1/2 right-1.5 -translate-y-1/2 text-icon"
-                      aria-label="Xóa tìm kiếm"
-                      onClick={() => setSearch('')}
-                    >
-                      <X />
-                    </Button>
-                  )}
-                </div>
-                <Select value={sort} onValueChange={setSort}>
-                  <SelectTrigger
-                    aria-label="Sắp xếp"
-                    className="h-10! w-36 bg-card text-sm md:w-40"
+            <section
+              ref={listRef}
+              className="min-w-0 scroll-mt-24 overflow-hidden rounded-xl border bg-card shadow-xs"
+            >
+              <h2 className="sr-only">{section}</h2>
+              <div className="flex flex-col gap-2.5 p-4 md:flex-row md:items-center md:justify-between md:gap-4 md:px-6 md:py-5">
+                <div className="flex min-w-0 flex-1 items-center gap-2">
+                  <div className="relative min-w-0 flex-1 md:max-w-98">
+                    <Search className="pointer-events-none absolute top-1/2 left-3 size-4.5 -translate-y-1/2 text-icon" />
+                    <Input
+                      aria-label="Tìm tài khoản"
+                      placeholder="Tìm tên, tài khoản hoặc website…"
+                      className="h-10 bg-[#fafbfc] pr-9 pl-9.5"
+                      value={search}
+                      onChange={(e) => {
+                        setSearch(e.target.value);
+                        setPage(1);
+                      }}
+                    />
+                    {search && (
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        className="absolute top-1/2 right-1.5 -translate-y-1/2 text-icon"
+                        aria-label="Xóa tìm kiếm"
+                        onClick={() => {
+                          setSearch('');
+                          setPage(1);
+                        }}
+                      >
+                        <X />
+                      </Button>
+                    )}
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="icon-lg"
+                    className="text-icon hover:text-primary"
+                    aria-label="Tải lại danh sách"
+                    onClick={() => void load()}
+                    disabled={loading}
                   >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="recent">Mới cập nhật</SelectItem>
-                    <SelectItem value="name">Tên A – Z</SelectItem>
-                  </SelectContent>
-                </Select>
+                    <RefreshCw className={cn('size-4.5', loading && 'animate-spin')} />
+                  </Button>
+                </div>
+                <div className="flex shrink-0 items-center gap-2.5">
+                  <Select
+                    value={sort}
+                    onValueChange={(value) => {
+                      setSort(value);
+                      setPage(1);
+                    }}
+                  >
+                    <SelectTrigger
+                      aria-label="Sắp xếp"
+                      className="h-10! min-w-0 flex-1 bg-card text-sm md:w-40 md:flex-none"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="recent">Mới cập nhật</SelectItem>
+                      <SelectItem value="name">Tên A – Z</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Button className="h-10 px-4 text-sm" onClick={newEntry}>
+                    <Plus className="size-5" /> Thêm mật khẩu
+                  </Button>
+                </div>
               </div>
               <div className="hidden md:block">
                 <Table>
@@ -677,11 +684,11 @@ export default function Vault() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {filtered.map((entry, i) => (
+                    {paged.map((entry, i) => (
                       <TableRow key={entry.id}>
                         <TableCell className={cellClass}>
                           <div className="flex min-w-44 items-center gap-3">
-                            <EntryAvatar title={entry.title} index={i} />
+                            <EntryAvatar title={entry.title} index={pageStart + i} />
                             <div className="min-w-0">
                               <button
                                 className="block text-left text-sm font-semibold text-[#344446] hover:text-primary"
@@ -734,15 +741,6 @@ export default function Vault() {
                               <Copy />
                             </Button>
                           </div>
-                          <span
-                            className={cn(
-                              'mt-1.5 flex items-center gap-1.5 text-xs font-medium',
-                              strengthTextClasses[entry.strength],
-                            )}
-                          >
-                            <i className="block h-0.75 w-4 rounded-full bg-current" />
-                            {strengthLabels[entry.strength]}
-                          </span>
                         </TableCell>
                         <TableCell className={cellClass}>
                           <Badge
@@ -788,7 +786,9 @@ export default function Vault() {
                 </Table>
               </div>
               <MobilePasswordList
-                entries={filtered}
+                entries={paged}
+                total={filtered.length}
+                startIndex={pageStart}
                 revealed={revealed}
                 onReveal={(entry) => void reveal(entry)}
                 onCopyPassword={(entry) => void copyPassword(entry)}
@@ -796,6 +796,7 @@ export default function Vault() {
                 onEdit={(entry) => void edit(entry)}
                 onDelete={(entry) => setDeleting(entry)}
               />
+              <Pagination page={currentPage} pageCount={pageCount} onPageChange={changePage} />
               {loading && (
                 <div className="flex justify-center gap-2 p-6 text-sm text-muted-foreground">
                   <LoaderCircle className="size-5 animate-spin" /> Đang tải tài khoản…
@@ -1059,7 +1060,7 @@ export default function Vault() {
 
 const headClass =
   'h-auto px-4 py-3.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase first:pl-6 max-xl:px-3 max-xl:first:pl-6';
-const cellClass = 'px-4 py-5 first:pl-6 max-xl:px-3 max-xl:first:pl-6';
+const cellClass = 'px-4 py-2.5 first:pl-6 max-xl:px-3 max-xl:first:pl-6';
 
 function CountPill({ active, children }: { active: boolean; children: React.ReactNode }) {
   return (

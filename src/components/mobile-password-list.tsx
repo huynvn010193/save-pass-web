@@ -1,17 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import {
-  ArrowUpRight,
-  Copy,
-  Eye,
-  EyeOff,
-  MoreVertical,
-  Pencil,
-  ShieldCheck,
-  Trash2,
-} from 'lucide-react';
-import { strengthTextClasses } from '@/lib/ui';
+import { ArrowUpRight, Copy, Eye, EyeOff, MoreVertical, Pencil, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { EntryAvatar } from '@/components/brand';
 import { Button } from '@/components/ui/button';
@@ -35,6 +25,8 @@ export type MobileEntry = {
 };
 type Props = {
   entries: MobileEntry[];
+  total: number;
+  startIndex: number;
   revealed: Record<string, string>;
   onReveal: (entry: MobileEntry) => void;
   onCopyPassword: (entry: MobileEntry) => void;
@@ -42,7 +34,6 @@ type Props = {
   onEdit: (entry: MobileEntry) => void;
   onDelete: (entry: MobileEntry) => void;
 };
-const labels = ['Mật khẩu yếu', 'Mật khẩu trung bình', 'Mật khẩu khá tốt', 'Mật khẩu mạnh'];
 const sheetAction =
   'flex min-h-13 w-full items-center gap-3.5 rounded-lg px-2.5 py-3 text-left text-base text-[#40574d] hover:bg-accent [&_svg]:size-5';
 
@@ -55,7 +46,17 @@ function maskedUsername(username: string) {
 }
 
 export default function MobilePasswordList(props: Props) {
-  const { entries, revealed, onReveal, onCopyPassword, onCopyUsername, onEdit, onDelete } = props;
+  const {
+    entries,
+    total,
+    startIndex,
+    revealed,
+    onReveal,
+    onCopyPassword,
+    onCopyUsername,
+    onEdit,
+    onDelete,
+  } = props;
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = entries.find((entry) => entry.id === selectedId);
   const selectedIndex = entries.findIndex((entry) => entry.id === selectedId);
@@ -83,15 +84,19 @@ export default function MobilePasswordList(props: Props) {
   return (
     <>
       <div className="px-4 pb-5 md:hidden">
-        <p className="mt-0.5 mb-3.5 text-sm text-muted-foreground">{entries.length} tài khoản</p>
-        <ul className="flex flex-col gap-3.5">
+        <p className="mt-0.5 mb-3.5 text-sm text-muted-foreground">{total} tài khoản</p>
+        <ul className="flex flex-col gap-2.5">
           {entries.map((entry, index) => (
             <li
               key={entry.id}
-              className="min-w-0 rounded-2xl border border-[#e0e6e2] bg-[#f6f8f7] p-4"
+              className="min-w-0 rounded-2xl border border-[#e0e6e2] bg-[#f6f8f7] p-3"
             >
-              <div className="mb-4 flex items-center gap-3">
-                <EntryAvatar title={entry.title} index={index} className="size-11 rounded-xl" />
+              <div className="mb-2.5 flex items-center gap-3">
+                <EntryAvatar
+                  title={entry.title}
+                  index={startIndex + index}
+                  className="size-11 rounded-xl"
+                />
                 <div className="min-w-0 flex-1">
                   <h3 className="text-base leading-snug font-semibold wrap-anywhere">
                     {entry.title}
@@ -99,6 +104,7 @@ export default function MobilePasswordList(props: Props) {
                   <p className="mt-1 text-sm wrap-anywhere text-ink-secondary">
                     {maskedUsername(entry.username)}
                   </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{entry.category}</p>
                 </div>
                 <Button
                   type="button"
@@ -136,18 +142,6 @@ export default function MobilePasswordList(props: Props) {
                   <Copy />
                 </Button>
               </div>
-              <div className="mt-4 flex items-center justify-between gap-2">
-                <span
-                  className={cn(
-                    'flex items-center gap-1.5 text-sm leading-normal font-medium',
-                    strengthTextClasses[entry.strength],
-                  )}
-                >
-                  <ShieldCheck className="size-4" />
-                  {labels[entry.strength]}
-                </span>
-                <span className="text-right text-xs text-muted-foreground">{entry.category}</span>
-              </div>
             </li>
           ))}
         </ul>
@@ -166,7 +160,7 @@ export default function MobilePasswordList(props: Props) {
                 aria-hidden="true"
               />
               <SheetHeader className="flex-row items-center gap-3 border-b p-0 pb-5">
-                <EntryAvatar title={selected.title} index={selectedIndex} />
+                <EntryAvatar title={selected.title} index={startIndex + selectedIndex} />
                 <div className="min-w-0 flex-1">
                   <SheetTitle className="text-xl font-semibold wrap-anywhere">
                     {selected.title}
