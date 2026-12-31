@@ -18,7 +18,7 @@ type Props = {
 };
 
 const modeItemClass =
-  'h-10 flex-1 rounded-[7px] px-5 text-sm font-semibold text-brand-muted hover:bg-white/60 data-[state=on]:bg-white data-[state=on]:text-primary data-[state=on]:shadow-sm md:flex-none';
+  'h-11 flex-1 rounded-xl px-5 text-sm font-medium text-brand-muted hover:bg-white/60 data-[state=on]:bg-white data-[state=on]:text-primary md:flex-none';
 
 export default function PasswordGenerator({ generated, onRegenerate, onCopy, onUse }: Props) {
   const [mode, setMode] = useState<'random' | 'manual'>('random');
@@ -33,7 +33,7 @@ export default function PasswordGenerator({ generated, onRegenerate, onCopy, onU
   }
 
   return (
-    <section className="rounded-xl border bg-card px-4 py-8 text-center md:px-6 md:py-12">
+    <section className="rounded-2xl border bg-card px-4 py-8 text-center md:px-6 md:py-12">
       <div className="mx-auto mb-5 grid size-14 place-items-center rounded-2xl bg-accent text-[#4f8467]">
         <Sparkles className="size-7" />
       </div>
@@ -118,7 +118,7 @@ export default function PasswordGenerator({ generated, onRegenerate, onCopy, onU
             </p>
           </>
         )}
-        <div className="flex flex-wrap justify-center gap-2.5">
+        <div className="flex flex-col justify-center gap-2.5 sm:flex-row">
           <Button
             type="button"
             variant="outline"

@@ -16,6 +16,25 @@ npm run dev
 
 Mở http://localhost:3012. Mật khẩu mở két ngẫu nhiên được tạo ở dòng chú thích đầu tiên trong `.env.local`. File này được bỏ qua bởi Git và chỉ có quyền đọc/ghi cho chủ sở hữu khi tạo bằng script.
 
+## Cài SavePass như PWA
+
+Dự án có manifest `/manifest.webmanifest`, icon PNG 192×192 và 512×512, icon maskable cho Android và Apple touch icon 180×180. Khi cài, tên app là **SavePass** và mở trang `/` ở chế độ cửa sổ riêng (`standalone`).
+
+Sau khi push Git và Vercel deploy thành công:
+
+1. Mở tên miền **Production qua HTTPS** trên điện thoại. Cấu hình các biến môi trường như khi chạy web để đăng nhập và kết nối MongoDB.
+2. Android / Chrome: mở menu **⋮ → Cài đặt ứng dụng / Thêm vào màn hình chính**; tên mục phụ thuộc phiên bản trình duyệt.
+3. iPhone / Safari: mở **Chia sẻ → Thêm vào Màn hình chính**. Bật **Mở dưới dạng ứng dụng web** nếu máy hiển thị tùy chọn này, rồi chọn **Thêm**.
+4. Mở SavePass từ icon trên màn hình chính và đăng nhập bằng mật khẩu mở két hiện tại.
+
+Dùng domain Production chính thức, tránh URL Preview đang bật Vercel Authentication khiến người dùng phải đăng nhập Vercel trước. Manifest dùng đường dẫn tương đối nên không phải sửa source khi đổi domain.
+
+App hiện **cần Internet** để đăng nhập và đọc/lưu dữ liệu. Chưa có service worker, chế độ offline hoặc cache dữ liệu két để dùng offline. Việc cài không tự tạo bản sao dữ liệu MongoDB trên thiết bị.
+
+Kiểm tra sau deploy: `/manifest.webmanifest`, `/icons/icon-192.png`, `/icons/icon-512.png`, `/icons/icon-maskable-512.png` và `/apple-icon.png` phải truy cập được. Có thể xem thêm mục **Application → Manifest** trong Chrome DevTools.
+
+Tham khảo: [PWA với Next.js](https://nextjs.org/docs/app/guides/progressive-web-apps), [thêm web app vào màn hình chính iPhone](https://support.apple.com/guide/iphone/turn-a-website-into-an-app-iph42ab2f3a7/ios).
+
 ## Kết nối MongoDB của bạn
 
 Sửa `.env.local`:

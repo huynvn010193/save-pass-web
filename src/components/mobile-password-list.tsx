@@ -35,7 +35,7 @@ type Props = {
   onDelete: (entry: MobileEntry) => void;
 };
 const sheetAction =
-  'flex min-h-13 w-full items-center gap-3.5 rounded-lg px-2.5 py-3 text-left text-base text-[#40574d] hover:bg-accent [&_svg]:size-5';
+  'flex min-h-13 w-full items-center gap-3.5 rounded-lg px-2.5 py-3 text-left text-base text-foreground hover:bg-accent [&_svg]:size-5';
 
 function maskedUsername(username: string) {
   if (!username) return 'Tài khoản cá nhân';
@@ -62,8 +62,8 @@ export default function MobilePasswordList(props: Props) {
   const selectedIndex = entries.findIndex((entry) => entry.id === selectedId);
 
   useEffect(() => {
-    // Matches Tailwind's `md` breakpoint, where the desktop table takes over.
-    const media = window.matchMedia('(min-width: 48rem)');
+    // Matches the desktop table and sidebar breakpoint.
+    const media = window.matchMedia('(min-width: 64rem)');
     const closeOnDesktop = () => {
       if (media.matches) setSelectedId(null);
     };
@@ -83,15 +83,12 @@ export default function MobilePasswordList(props: Props) {
 
   return (
     <>
-      <div className="px-4 pb-5 md:hidden">
+      <div className="pb-1 lg:hidden">
         <p className="mt-0.5 mb-3.5 text-sm text-muted-foreground">{total} tài khoản</p>
-        <ul className="flex flex-col gap-2.5">
+        <ul className="flex flex-col gap-3">
           {entries.map((entry, index) => (
-            <li
-              key={entry.id}
-              className="min-w-0 rounded-2xl border border-[#e0e6e2] bg-[#f6f8f7] p-3"
-            >
-              <div className="mb-2.5 flex items-center gap-3">
+            <li key={entry.id} className="min-w-0 rounded-2xl border border-border bg-card p-4">
+              <div className="mb-3.5 flex items-center gap-3">
                 <EntryAvatar
                   title={entry.title}
                   index={startIndex + index}
@@ -118,8 +115,8 @@ export default function MobilePasswordList(props: Props) {
                   <MoreVertical className="size-5.5" />
                 </Button>
               </div>
-              <div className="flex min-w-0 items-center gap-0.5 rounded-xl bg-white py-1 pr-1.5 pl-3.5">
-                <code className="min-w-0 flex-1 truncate text-base tracking-wider text-[#2c4036]">
+              <div className="flex min-w-0 items-center gap-0.5 rounded-xl bg-background py-1 pr-1.5 pl-3.5">
+                <code className="min-w-0 flex-1 truncate text-base tracking-wider text-foreground">
                   {revealed[entry.id] || '••••••••••••'}
                 </code>
                 <Button
@@ -151,7 +148,7 @@ export default function MobilePasswordList(props: Props) {
           side="bottom"
           showCloseButton={false}
           onOpenAutoFocus={(event) => event.preventDefault()}
-          className="mx-auto max-h-[calc(100dvh-28px)] max-w-140 gap-0 overflow-auto rounded-t-[22px] border-0 px-5 pt-2.5 pb-[max(20px,env(safe-area-inset-bottom))]"
+          className="mx-auto max-h-[calc(100dvh-max(28px,env(safe-area-inset-top)))] max-w-140 gap-0 overflow-auto rounded-t-3xl border-0 px-5 pt-3 pb-[max(20px,env(safe-area-inset-bottom))]"
         >
           {selected && (
             <>
@@ -209,7 +206,7 @@ export default function MobilePasswordList(props: Props) {
                   type="button"
                   className={cn(
                     sheetAction,
-                    'mt-1.5 rounded-none border-t pt-4.5 text-destructive hover:bg-[#fff2ef]',
+                    'mt-2 rounded-xl border-t pt-4 text-destructive hover:bg-destructive/5',
                   )}
                   onClick={() => action(onDelete)}
                 >

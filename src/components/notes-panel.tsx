@@ -17,6 +17,13 @@ import { toast } from 'sonner';
 import { noteSchema, type NoteDraft, type NoteRecord } from '@/lib/notes';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
@@ -152,16 +159,18 @@ export default function NotesPanel({ api }: Props) {
 
   return (
     <>
-      <section className="overflow-hidden rounded-xl border bg-card shadow-xs">
+      <section className="overflow-hidden rounded-2xl border bg-card">
         <h1 className="sr-only">Ghi chú cá nhân</h1>
-        <div className="flex flex-col gap-2.5 border-b p-4 md:flex-row md:items-center md:justify-between md:gap-4 md:px-6 md:py-5">
+        <div className="flex flex-col gap-3 border-b p-4 xl:flex-row xl:items-center xl:justify-between xl:gap-4 lg:px-6 lg:py-5">
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <div className="relative min-w-0 flex-1 md:max-w-98">
               <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 aria-label="Tìm ghi chú"
-                placeholder="Tìm tiêu đề, tài khoản hoặc nội dung…"
-                className="h-10 pl-10"
+                type="search"
+                enterKeyHint="search"
+                placeholder="Tìm ghi chú…"
+                className="h-11 pl-10 lg:h-10"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
               />
@@ -177,16 +186,19 @@ export default function NotesPanel({ api }: Props) {
             </Button>
           </div>
           <div className="flex shrink-0 items-center gap-2.5">
-            <select
-              aria-label="Sắp xếp ghi chú"
-              className="h-10 min-w-0 flex-1 md:w-40 md:flex-none rounded-lg border bg-background px-3 text-sm"
-              value={sort}
-              onChange={(event) => setSort(event.target.value)}
-            >
-              <option value="recent">Mới cập nhật</option>
-              <option value="name">Tên A–Z</option>
-            </select>
-            <Button className="h-10 px-4 text-sm" onClick={openNew}>
+            <Select value={sort} onValueChange={setSort}>
+              <SelectTrigger
+                aria-label="Sắp xếp ghi chú"
+                className="h-11! min-w-0 flex-1 rounded-xl lg:h-10! md:w-40 md:flex-none"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="recent">Mới cập nhật</SelectItem>
+                <SelectItem value="name">Tên A–Z</SelectItem>
+              </SelectContent>
+            </Select>
+            <Button className="h-11 px-4 text-sm lg:h-10" onClick={openNew}>
               <Plus className="size-5" /> Thêm ghi chú
             </Button>
           </div>
@@ -217,7 +229,7 @@ export default function NotesPanel({ api }: Props) {
                 {filtered.map((note) => (
                   <li
                     key={note.id}
-                    className="flex min-w-0 flex-col rounded-xl border bg-background p-5 transition-shadow hover:shadow-sm"
+                    className="flex min-w-0 flex-col rounded-xl border bg-card p-5 transition-colors hover:border-input"
                   >
                     <button
                       className="flex-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -225,7 +237,7 @@ export default function NotesPanel({ api }: Props) {
                       aria-label={`Xem ghi chú ${note.title}`}
                     >
                       <FileText className="mb-4 size-6 text-brand-muted" />
-                      <h2 className="mb-3 line-clamp-2 text-lg font-semibold wrap-anywhere">
+                      <h2 className="mb-3 line-clamp-2 text-base font-semibold wrap-anywhere">
                         {note.title}
                       </h2>
                       {note.account && (
@@ -275,7 +287,7 @@ export default function NotesPanel({ api }: Props) {
             ) : (
               <div className="px-6 py-14 text-center">
                 <FileText className="mx-auto mb-4 size-10 text-brand-muted" />
-                <h2 className="mb-2 text-lg font-semibold">
+                <h2 className="mb-2 text-base font-semibold">
                   {query ? 'Không tìm thấy ghi chú' : 'Lưu điều bạn muốn ghi nhớ'}
                 </h2>
                 <p className="mb-5 text-sm text-muted-foreground">
@@ -307,8 +319,11 @@ export default function NotesPanel({ api }: Props) {
         <DialogContent
           className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl"
           aria-describedby={undefined}
+          onOpenAutoFocus={(event) => {
+            if (!window.matchMedia('(min-width: 64rem)').matches) event.preventDefault();
+          }}
         >
-          <DialogTitle className="pr-6 text-xl font-bold">
+          <DialogTitle className="pr-12 text-xl font-bold">
             {editing ? 'Chỉnh sửa ghi chú' : 'Thêm ghi chú mới'}
           </DialogTitle>
           <form onSubmit={save} className="grid gap-4">
@@ -322,7 +337,6 @@ export default function NotesPanel({ api }: Props) {
                 onChange={(event) => setDraft({ ...draft, title: event.target.value })}
                 placeholder="Ví dụ: Thông tin cá nhân"
                 disabled={busy}
-                autoFocus
               />
             </div>
             <div className="grid gap-2">

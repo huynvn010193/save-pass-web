@@ -71,10 +71,12 @@ export default function ChangeVaultPassword({ onChange, triggerClassName }: Prop
       </DialogTrigger>
       <DialogContent
         showCloseButton={false}
-        className="max-h-[90vh] gap-0 overflow-y-auto rounded-2xl p-6 sm:max-w-137.5 md:p-7"
+        className="gap-0 rounded-2xl p-5 sm:max-w-137.5 md:p-7"
         onOpenAutoFocus={(event) => {
           event.preventDefault();
-          document.getElementById('current-vault-password')?.focus();
+          if (window.matchMedia('(min-width: 64rem)').matches) {
+            document.getElementById('current-vault-password')?.focus();
+          }
         }}
       >
         <form onSubmit={submit}>
@@ -161,7 +163,7 @@ export default function ChangeVaultPassword({ onChange, triggerClassName }: Prop
           <Button
             type="button"
             variant="link"
-            className="mt-3 h-8 px-0 text-sm text-[#3f7560]"
+            className="mt-3 h-11 px-0 text-sm text-primary lg:h-10"
             onClick={() => setVisible(!visible)}
           >
             {visible ? <EyeOff /> : <Eye />}

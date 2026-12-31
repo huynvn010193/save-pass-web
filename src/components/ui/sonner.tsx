@@ -14,6 +14,13 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme="light"
       position="bottom-center"
+      visibleToasts={1}
+      duration={2500}
+      mobileOffset={{
+        bottom: 'calc(var(--app-nav-height) + 12px)',
+        left: '16px',
+        right: '16px',
+      }}
       className="toaster group"
       icons={{
         success: <CircleCheckIcon className="size-4" />,
@@ -31,6 +38,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
         } as React.CSSProperties
       }
       toastOptions={{
+        style: { pointerEvents: 'none' },
         classNames: {
           toast: 'cn-toast',
         },

@@ -38,6 +38,7 @@ import Pagination from '@/components/pagination';
 import NotesPanel from '@/components/notes-panel';
 import ChangeVaultPassword from '@/components/change-vault-password';
 import MobilePasswordList, { type MobileEntry as Entry } from '@/components/mobile-password-list';
+import MobileNavigation from '@/components/mobile-navigation';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -109,9 +110,9 @@ const eyebrowClass = 'text-xs font-semibold tracking-[0.12em] text-brand-muted u
 const navLabelClass = 'px-3 text-xs font-semibold tracking-wider text-muted-foreground uppercase';
 const navItemClass = (active = false) =>
   cn(
-    'my-0.5 flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm font-medium whitespace-nowrap text-sidebar-foreground transition-colors hover:bg-muted',
+    'my-1 flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-normal whitespace-nowrap text-sidebar-foreground transition-colors hover:bg-muted',
     active &&
-      'bg-sidebar-accent font-semibold text-sidebar-accent-foreground hover:bg-sidebar-accent',
+      'bg-sidebar-accent font-medium text-sidebar-accent-foreground hover:bg-sidebar-accent',
   );
 
 const PAGE_SIZE = 10;
@@ -360,6 +361,7 @@ export default function Vault() {
     setSection(name);
     setPage(1);
     setMobileNav(false);
+    window.scrollTo({ top: 0 });
   };
   const openGenerator = () => {
     choose('Tạo mật khẩu');
@@ -368,15 +370,15 @@ export default function Vault() {
 
   if (auth === null)
     return (
-      <main className="flex h-screen items-center justify-center gap-3 text-brand-muted">
+      <main className="flex min-h-dvh items-center justify-center gap-3 text-brand-muted">
         <LoaderCircle className="animate-spin" /> Đang mở SavePass…
       </main>
     );
 
   if (!auth)
     return (
-      <main className="grid min-h-screen bg-white md:grid-cols-2">
-        <div className="relative hidden flex-col justify-center overflow-hidden bg-brand-mint px-[9%] py-[10vh] md:flex">
+      <main className="login-screen grid min-h-dvh bg-card lg:grid-cols-2">
+        <div className="relative hidden flex-col justify-center overflow-hidden bg-brand-mint px-[9%] py-[10vh] lg:flex">
           <span className={eyebrowClass}>Không gian riêng của bạn</span>
           <h1 className="my-6 text-4xl leading-tight font-semibold tracking-tight text-brand-strong lg:text-5xl xl:text-6xl">
             Một chiếc két.
@@ -394,7 +396,7 @@ export default function Vault() {
           </span>
         </div>
         <section className="w-full max-w-105 place-self-center p-7 md:max-w-112 md:p-10">
-          <Brand className="mb-14 md:mb-15" />
+          <Brand className="mb-9 lg:mb-15" />
           <span className="grid size-14 place-items-center rounded-2xl bg-accent text-[#65967c]">
             <LockKeyhole className="size-6.5" />
           </span>
@@ -434,9 +436,9 @@ export default function Vault() {
     );
 
   const sidebar = (
-    <div className="flex h-full flex-col overflow-x-hidden overflow-y-auto px-5 pt-8 md:px-3.5 xl:px-5">
+    <div className="flex h-full flex-col overflow-x-hidden overflow-y-auto px-4 pt-6">
       <Brand className="px-2.5" />
-      <div className="mt-8 mb-7 flex items-center gap-3 rounded-[10px] border bg-[#f8faf9] p-3">
+      <div className="mt-6 mb-6 flex items-center gap-3 rounded-xl border bg-background p-3">
         <span className="grid size-8.5 place-items-center rounded-[9px] bg-[#e6ede7] font-semibold text-[#566b55]">
           P
         </span>
@@ -515,14 +517,14 @@ export default function Vault() {
   );
 
   return (
-    <div className="flex min-h-screen">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 border-r bg-sidebar md:block xl:w-63">
+    <div className="app-shell flex min-h-dvh">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 bg-sidebar lg:block">
         {sidebar}
       </aside>
       <Sheet open={mobileNav} onOpenChange={setMobileNav}>
         <SheetContent
           side="left"
-          className="w-70 p-0 md:hidden"
+          className="w-70 p-0 lg:hidden"
           aria-describedby={undefined}
           onOpenAutoFocus={(event) => event.preventDefault()}
         >
@@ -530,22 +532,28 @@ export default function Vault() {
           {sidebar}
         </SheetContent>
       </Sheet>
-      <div className="w-full min-w-0 md:ml-60 xl:ml-63">
-        <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b bg-white px-4 md:static md:h-20 md:px-6 xl:px-10">
-          <div className="flex items-center gap-2.5 text-sm text-muted-foreground md:gap-4">
+      <div className="w-full min-w-0 lg:ml-60">
+        <header className="app-header sticky top-0 z-40 flex items-center justify-between border-b bg-card px-4 lg:static lg:px-6 xl:px-8">
+          <div className="flex items-center gap-2.5 text-sm text-muted-foreground lg:gap-4">
             <Button
               variant="ghost"
               size="icon-lg"
-              className="text-ink-secondary md:hidden"
+              className="text-ink-secondary lg:hidden"
               aria-label="Mở menu"
               onClick={() => setMobileNav(true)}
             >
               <Menu className="size-5.5" />
             </Button>
-            <span className="hidden md:inline">Không gian cá nhân</span>
-            <ChevronRight className="hidden size-3.5 md:block" />
+            <span className="hidden lg:inline">Không gian cá nhân</span>
+            <ChevronRight className="hidden size-3.5 lg:block" />
             <strong className="font-medium text-ink-secondary">
-              {section === 'Ghi chú' ? 'Ghi chú' : 'Két mật khẩu'}
+              {section === 'Ghi chú'
+                ? 'Ghi chú'
+                : section === 'Tạo mật khẩu'
+                  ? 'Tạo mật khẩu'
+                  : section === 'Tất cả mật khẩu'
+                    ? 'Két mật khẩu'
+                    : section}
             </strong>
           </div>
           <div className="flex items-center gap-3 lg:gap-5">
@@ -572,7 +580,7 @@ export default function Vault() {
             <UserAvatar className="size-8.5 bg-[#eee8dc]" />
           </div>
         </header>
-        <main className="mx-auto max-w-384 overflow-x-clip px-4 pt-2 pb-2 md:px-6 md:pt-8 xl:px-10 xl:pt-4 2xl:pt-4">
+        <main className="app-content mx-auto max-w-384 min-w-0 overflow-x-clip pt-5 lg:pt-6">
           {section !== 'Ghi chú' && error && (
             <div
               className="mb-6 flex items-center justify-between gap-3 rounded-lg border border-[#f2dcd4] bg-[#fff0ed] px-4 py-3.5 text-sm text-[#9a4f45]"
@@ -601,17 +609,19 @@ export default function Vault() {
           ) : (
             <section
               ref={listRef}
-              className="min-w-0 scroll-mt-24 overflow-hidden rounded-xl border bg-card shadow-xs"
+              className="min-w-0 scroll-mt-24 overflow-hidden lg:rounded-2xl lg:border lg:bg-card"
             >
               <h2 className="sr-only">{section}</h2>
-              <div className="flex flex-col gap-2.5 p-4 md:flex-row md:items-center md:justify-between md:gap-4 md:px-6 md:py-5">
+              <div className="mb-4 flex flex-col gap-3 rounded-2xl border bg-card p-4 xl:flex-row xl:items-center xl:justify-between xl:gap-4 lg:mb-0 lg:rounded-none lg:border-0 lg:px-6 lg:py-5">
                 <div className="flex min-w-0 flex-1 items-center gap-2">
                   <div className="relative min-w-0 flex-1 md:max-w-98">
                     <Search className="pointer-events-none absolute top-1/2 left-3 size-4.5 -translate-y-1/2 text-icon" />
                     <Input
                       aria-label="Tìm tài khoản"
-                      placeholder="Tìm tên, tài khoản hoặc website…"
-                      className="h-10 bg-[#fafbfc] pr-9 pl-9.5"
+                      type="search"
+                      enterKeyHint="search"
+                      placeholder="Tìm tài khoản…"
+                      className="h-11 rounded-xl bg-background pr-9 pl-10 lg:h-10"
                       value={search}
                       onChange={(e) => {
                         setSearch(e.target.value);
@@ -654,7 +664,7 @@ export default function Vault() {
                   >
                     <SelectTrigger
                       aria-label="Sắp xếp"
-                      className="h-10! min-w-0 flex-1 bg-card text-sm md:w-40 md:flex-none"
+                      className="h-11! min-w-0 flex-1 rounded-xl bg-card text-sm lg:h-10! xl:w-40 xl:flex-none"
                     >
                       <SelectValue />
                     </SelectTrigger>
@@ -663,12 +673,12 @@ export default function Vault() {
                       <SelectItem value="name">Tên A – Z</SelectItem>
                     </SelectContent>
                   </Select>
-                  <Button className="h-10 px-4 text-sm" onClick={newEntry}>
+                  <Button className="h-11 rounded-xl px-4 text-sm lg:h-10" onClick={newEntry}>
                     <Plus className="size-5" /> Thêm mật khẩu
                   </Button>
                 </div>
               </div>
-              <div className="hidden md:block">
+              <div className="hidden lg:block">
                 <Table>
                   <TableHeader className="bg-muted/40">
                     <TableRow className="hover:bg-transparent">
@@ -687,17 +697,17 @@ export default function Vault() {
                     {paged.map((entry, i) => (
                       <TableRow key={entry.id}>
                         <TableCell className={cellClass}>
-                          <div className="flex min-w-44 items-center gap-3">
+                          <div className="flex min-w-36 items-center gap-3">
                             <EntryAvatar title={entry.title} index={pageStart + i} />
                             <div className="min-w-0">
                               <button
-                                className="block text-left text-sm font-semibold text-[#344446] hover:text-primary"
+                                className="block max-w-50 text-left text-sm font-semibold whitespace-normal wrap-anywhere text-foreground hover:text-primary"
                                 onClick={() => void edit(entry)}
                               >
                                 {entry.title}
                               </button>
                               <button
-                                className="block max-w-50 truncate pt-1 text-left text-sm text-ink-secondary hover:text-foreground"
+                                className="block max-w-40 truncate pt-1 text-left text-sm text-ink-secondary hover:text-foreground"
                                 title="Sao chép tài khoản"
                                 onClick={() => void copy(entry.username)}
                               >
@@ -718,7 +728,7 @@ export default function Vault() {
                           </div>
                         </TableCell>
                         <TableCell className={cellClass}>
-                          <div className="flex w-full min-w-60 items-center gap-0.5 xl:min-w-72">
+                          <div className="flex w-full min-w-40 items-center gap-1 xl:min-w-52">
                             <code className="min-w-0 flex-1 truncate text-sm tracking-wider">
                               {revealed[entry.id] || '••••••••••••'}
                             </code>
@@ -745,7 +755,7 @@ export default function Vault() {
                         <TableCell className={cellClass}>
                           <Badge
                             variant="outline"
-                            className="h-6 rounded-[5px] bg-muted/60 px-2 font-normal text-ink-secondary"
+                            className="h-7 rounded-lg border-0 bg-muted px-2.5 font-normal text-ink-secondary"
                           >
                             {entry.category}
                           </Badge>
@@ -832,7 +842,7 @@ export default function Vault() {
                   )}
                 </div>
               )}
-              <div className="flex items-center justify-between gap-3 border-t px-4 py-3.5 text-xs text-muted-foreground md:px-6">
+              <div className="hidden items-center justify-between gap-3 border-t px-6 py-3.5 text-xs text-muted-foreground lg:flex">
                 <span>
                   {filtered.length} tài khoản{search && ' phù hợp'}
                 </span>
@@ -844,8 +854,8 @@ export default function Vault() {
             </section>
           )}
           {section !== 'Ghi chú' && (
-            <div className="mt-6 flex items-center justify-between gap-4 rounded-xl border border-[#e1eae2] bg-[#edf4ef] p-4 md:p-5 xl:p-6">
-              <div className="flex min-w-0 items-center gap-3 md:gap-4">
+            <div className="mt-6 hidden items-center justify-between gap-4 rounded-2xl border bg-brand-mint p-5 lg:flex xl:p-6">
+              <div className="flex min-w-0 items-center gap-3 lg:gap-4">
                 <ShieldCheck className="size-6 shrink-0 text-[#5e8a66]" />
                 <div className="min-w-0">
                   <strong className="text-sm font-semibold text-[#365746]">
@@ -865,7 +875,7 @@ export default function Vault() {
               </Button>
             </div>
           )}
-          <footer className="mt-8 flex justify-between gap-2 text-xs leading-relaxed text-muted-foreground">
+          <footer className="mt-8 hidden justify-between gap-2 text-xs leading-relaxed text-muted-foreground lg:flex">
             <span>SavePass · Không gian an toàn của bạn</span>
             <span className="flex items-center gap-1.5 whitespace-nowrap">
               <Database className="size-3.5" /> Next.js + MongoDB
@@ -874,14 +884,25 @@ export default function Vault() {
         </main>
       </div>
 
+      <MobileNavigation
+        active={
+          section === 'Ghi chú' ? 'notes' : section === 'Tạo mật khẩu' ? 'generator' : 'passwords'
+        }
+        onPasswords={() => choose('Tất cả mật khẩu')}
+        onNotes={() => choose('Ghi chú')}
+        onGenerator={openGenerator}
+      />
+
       <Dialog open={modal} onOpenChange={(open) => !open && closeEntry()}>
         <DialogContent
           showCloseButton={false}
           aria-describedby={undefined}
-          className="max-h-[90vh] gap-0 overflow-y-auto rounded-2xl p-6 sm:max-w-137.5 md:p-7"
+          className="gap-0 p-5 sm:max-w-137.5 md:p-7"
           onOpenAutoFocus={(event) => {
             event.preventDefault();
-            document.getElementById('title')?.focus();
+            if (window.matchMedia('(min-width: 64rem)').matches) {
+              document.getElementById('title')?.focus();
+            }
           }}
         >
           <form onSubmit={save}>
@@ -1008,7 +1029,7 @@ export default function Vault() {
                 id="notes"
                 maxLength={5000}
                 rows={3}
-                className="resize-y text-sm"
+                className="resize-y text-base md:text-sm"
                 placeholder="Thông tin bạn muốn ghi nhớ…"
                 value={draft.notes}
                 onChange={(e) => setDraft({ ...draft, notes: e.target.value })}
@@ -1059,8 +1080,8 @@ export default function Vault() {
 }
 
 const headClass =
-  'h-auto px-4 py-3.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase first:pl-6 max-xl:px-3 max-xl:first:pl-6';
-const cellClass = 'px-4 py-2.5 first:pl-6 max-xl:px-3 max-xl:first:pl-6';
+  'h-auto px-4 py-3.5 text-xs font-medium text-muted-foreground first:pl-6 max-xl:px-3 max-xl:first:pl-6';
+const cellClass = 'px-4 py-4 first:pl-6 last:pr-6 max-xl:px-3 max-xl:first:pl-6';
 
 function CountPill({ active, children }: { active: boolean; children: React.ReactNode }) {
   return (
